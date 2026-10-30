@@ -1,0 +1,129 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-36">
+    <header class="flex flex-col gap-2 px-4 pb-2 pt-8">
+      <span class="text-md font-bold tracking-[-0.01em]">Card<span class="text-accent-text">Khata</span></span>
+      <h1 class="text-xl font-bold tracking-[-0.02em]">Set up in four steps</h1>
+      <p class="text-sm font-medium text-muted">
+        CardKhata reads BOP card SMS on this phone and files every charge under the right card. Nothing leaves the
+        phone.
+      </p>
+    </header>
+
+    <!-- 1. SMS -->
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-accent-text">
+          <app-icon name="sms" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-sm font-bold">1 · Read bank SMS</span>
+          <span class="text-xs font-medium text-muted">Only messages containing “BOP Credit Card” are kept.</span>
+        </div>
+        @if (status()?.sms === 'granted') {
+        <span class="rounded-full bg-added-bg px-2 py-0.5 text-xs font-bold text-added">Allowed</span>
+        }
+      </div>
+      @if (status()?.sms !== 'granted') {
+      <button class="btn-primary" (click)="allowSms()">Allow SMS access</button>
+      } @if (smsBlocked() && status()?.sms !== 'granted') {
+      <div class="flex flex-col gap-2 rounded-2xl bg-inset p-4" role="note">
+        <span class="text-sm font-bold">Android blocked the request — that's expected</span>
+        <span class="text-xs font-medium text-muted">Apps installed from an APK must be unlocked once:</span>
+        <ol class="m-0 flex flex-col gap-1 pl-4 text-sm font-medium">
+          <li>Tap <b>Open app settings</b> below.</li>
+          <li>Tap the <b>⋮</b> menu (top right) → <b>Allow restricted settings</b>.</li>
+          <li>Confirm with your PIN or fingerprint.</li>
+          <li>Go to <b>Permissions → SMS → Allow</b>.</li>
+          <li>Come back here — this step turns green.</li>
+        </ol>
+        <button class="btn-tinted mt-2" (click)="openAppSettings()">Open app settings</button>
+      </div>
+      }
+    </section>
+
+    <!-- 2. Notifications -->
+    <section class="surface-card mx-4 mt-2 flex flex-col gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-accent-text">
+          <app-icon name="bell" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-sm font-bold">2 · Notifications</span>
+          <span class="text-xs font-medium text-muted"
+            >“PKR 2,981.40 at Smash Burgers on card 7855 — tap to review”</span
+          >
+        </div>
+        @if (status()?.notifications === 'granted') {
+        <span class="rounded-full bg-added-bg px-2 py-0.5 text-xs font-bold text-added">Allowed</span>
+        }
+      </div>
+      @if (status()?.notifications !== 'granted') {
+      <button class="btn-tinted" (click)="allowNotifications()">Allow notifications</button>
+      }
+    </section>
+
+    <!-- 3. Battery -->
+    <section class="surface-card mx-4 mt-2 flex flex-col gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-accent-text">
+          <app-icon name="battery" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-sm font-bold">3 · Stay awake</span>
+          <span class="text-xs font-medium text-muted"
+            >Samsung puts little-used apps to sleep, which can delay capture.</span
+          >
+        </div>
+        @if (status()?.batteryExempt) {
+        <span class="rounded-full bg-added-bg px-2 py-0.5 text-xs font-bold text-added">Exempt</span>
+        }
+      </div>
+      @if (!status()?.batteryExempt) {
+      <button class="btn-tinted" (click)="batteryExemption()">Don't optimise battery</button>
+      }
+      <button
+        class="flex items-center justify-between text-left text-sm font-bold text-accent-text"
+        (click)="samsungOpen.set(!samsungOpen())"
+      >
+        Samsung: add to “Never auto sleeping apps”
+        <app-icon [name]="samsungOpen() ? 'chevron-down' : 'chevron-right'" [size]="18" />
+      </button>
+      @if (samsungOpen()) {
+      <ol class="m-0 flex flex-col gap-1 rounded-2xl bg-inset p-4 pl-8 text-sm font-medium">
+        <li>Open the phone's <b>Settings → Battery</b>.</li>
+        <li>Tap <b>Background usage limits</b>.</li>
+        <li>Tap <b>Never auto sleeping apps</b> → <b>+</b>.</li>
+        <li>Tick <b>CardKhata</b> and tap <b>Add</b>.</li>
+      </ol>
+      }
+    </section>
+
+    <!-- 4. Cards -->
+    <section class="surface-card mx-4 mt-2 flex flex-col gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-accent-soft text-accent-text">
+          <app-icon name="card" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-sm font-bold">4 · Your cards</span>
+          <span class="text-xs font-medium text-muted">
+            @if (store.cards().length) { {{ store.cards().length }} added: {{ cardEndings() }} } @else { Holder name +
+            last 4 digits for each card }
+          </span>
+        </div>
+      </div>
+      <button class="btn-tinted" (click)="addCard()"><app-icon name="plus" [stroke]="2.5" />Add a card</button>
+    </section>
+  </div>
+
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 flex w-full flex-col gap-2"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    <button class="btn-primary" [disabled]="finishing()" (click)="finish()">
+      {{ status()?.sms === 'granted' ? 'Import my bank SMS' : 'Continue without SMS for now' }}
+    </button>
+  </div>
+</ion-content>

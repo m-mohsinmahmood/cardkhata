@@ -32,19 +32,20 @@ Legend: `[x]` done and verified · `[ ]` not done · `[~]` done with a caveat (s
 
 ## Phase 2 — SMS capture
 
-- [ ] TS parser: PLAN regex, location split (2+ spaces, else fixed widths 23/15/2), title case, paisa
-- [ ] Classifier: charge / review (BOP + card ending + amount but no pattern match) / ignored (refund, payment, other)
-- [ ] Six fixtures parse exactly (unit test)
-- [ ] De-dupe: raw_sms by Android id or (body hash + sent time); transactions by hash of card|amount|currency|date|merchant|limit
-- [ ] Ingest pipeline: raw → parse → card match → alias → save; unknown ending → Review
-- [ ] Kotlin plugin `CardKhata`: SMS receiver → native queue → notification; `scanInbox(since)`; `getQueue`/`ackQueue`
-- [ ] Kotlin: multipart join, inbox query builder, queue store, BOP notification text — JVM unit tests
-- [ ] Kotlin: permissions (SMS, notifications), open app settings, battery-optimisation exemption
-- [ ] WorkManager daily inbox scan → native queue
-- [ ] App wiring: drain queue + inbox scan on open / resume / pull-to-refresh; first launch = whole inbox
-- [ ] Onboarding: SMS permission + restricted-settings steps, notifications, battery + "Never auto sleeping apps", add cards
-- [ ] Notification tap opens the transaction (deep link)
-- [ ] `ionic build`, `cap sync android`, `./gradlew assembleDebug testDebugUnitTest`; commit "Phase 2: …"
+- [x] TS parser: PLAN regex, location split (2+ spaces, else fixed widths 23/15/2), title case, paisa
+- [x] Classifier: charge / review (BOP + card ending + amount but no pattern match) / ignored (refund, payment, other)
+- [x] Six fixtures parse exactly (unit test)
+- [x] De-dupe: raw_sms by Android id or (body hash + sent time); transactions by hash of card|amount|currency|date|merchant|limit
+- [x] Ingest pipeline: raw → parse → card match → alias → save; unknown ending → Review
+- [x] Kotlin plugin `CardKhata`: SMS receiver → native queue → notification; `scanInbox(since)`; `getQueue`/`ackQueue`
+- [x] Kotlin: multipart join, inbox query builder, queue store, BOP notification text — 20 JVM unit tests
+- [x] Browser e2e of the gate with the web plugin's fake inbox/queue (e2e/phase2.spec.ts)
+- [~] Kotlin: permissions (SMS, notifications), open app settings, battery-optimisation exemption — compiled into the APK; needs the phone to verify
+- [~] WorkManager daily inbox scan → native queue — compiled and scheduled on start; scheduling needs the phone to verify
+- [x] App wiring: drain queue + inbox scan on open / resume / pull-to-refresh; first launch = whole inbox
+- [x] Onboarding: SMS permission + restricted-settings steps, notifications, battery + "Never auto sleeping apps", add cards
+- [~] Notification tap opens the transaction (deep link `cardkhata://capture/<key>`) — needs the phone to verify
+- [x] `ionic build`, `cap sync android`, `./gradlew assembleDebug testDebugUnitTest`; commit "Phase 2: …"
 
 ## Phase 3 — Never miss + Splitwise
 
@@ -85,3 +86,11 @@ Legend: `[x]` done and verified · `[ ]` not done · `[~]` done with a caveat (s
 12. **Category guess** by whole-word merchant keywords (fuel: PARCO, ARAMCO, SHELL…; food: BURGER, OVEN, CAFE…; pharmacy: PHA, PHARMACY, MEDICAL…). "Paolas Cosa Nostra" has no food keyword, so it shows as Other until you set a category (phase 4 aliases). Mockup 03 shows it as Food — that is sample data.
 13. **Deleting a card** is only allowed while it has no transactions (history is never orphaned).
 14. **Amended one local commit.** The Angular-downgrade commit had accidentally picked up a half-downloaded 19 MB `.toolchain/jdk.tar.gz` (the download was running while I committed, before `.toolchain/` was gitignored). That commit had never been pushed (no remote), so I amended it to drop the file. No other content changed.
+15. **Parsing happens in one place (TypeScript).** The Kotlin side only filters on the bank keyword, queues the raw SMS and builds the notification text. The receiver can't run the app's parser while the app is closed; keeping one parser avoids two implementations drifting apart.
+16. **raw_sms de-dupe:** by Android SMS id, else by body hash with a sent time within 2 minutes (the receiver can't know the inbox id; Android stores the same service-centre timestamp in the inbox's `date_sent`). When the scan later finds a live-captured message, its Android id is back-filled. Extra raw_sms columns beyond PLAN.md: `body_hash`, `sent_at`, `review_state/reason/last4/amount/currency`.
+17. **Inbox scan reads every row since `since` and filters after the multipart join,** because a split message's keyword and amount can sit in different rows. Join rule: a bank row that doesn't end in "Remaining Limit: <amount>" absorbs following rows from the same sender within 60 s that lack the keyword. Normally Android stores a multipart SMS as one row, so this rarely triggers.
+18. **Native queue = SharedPreferences JSON** (max 500, newest kept). The app acks only after a clean store, so a crash re-delivers rather than loses a message.
+19. **Notifications are posted by the Kotlin plugin,** not @capacitor/local-notifications: the receiver must notify while the app is closed, which the JS plugin can't do. One less dependency.
+20. **`last_scan_at` only moves forward after an error-free scan.** First launch (or Settings → Rescan) scans the whole inbox.
+21. **Onboarding shows only on the phone, once** (setting `onboarded`). "Continue without SMS for now" lets you finish without SMS access; Settings → Permissions health check (phase 4) brings you back to it.
+22. **Browser fallback for the plugin** reads a fake inbox/queue from localStorage (`cardkhata-dev-inbox`, `cardkhata-dev-queue`) so `ionic serve` and the e2e tests run the real pipeline.

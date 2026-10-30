@@ -1,9 +1,15 @@
 import type { Page } from '@playwright/test';
 
-/** Start from an empty browser database. */
-export async function freshApp(page: Page): Promise<void> {
+/**
+ * Start from an empty browser database. `inbox` is the fake SMS inbox the web
+ * plugin serves; it must exist before the first sync, as on a real phone.
+ */
+export async function freshApp(page: Page, inbox: unknown[] = []): Promise<void> {
   await page.goto('/');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate((json) => {
+    localStorage.clear();
+    localStorage.setItem('cardkhata-dev-inbox', json);
+  }, JSON.stringify(inbox));
   await page.goto('/home');
   await page.waitForSelector('text=Cards');
 }

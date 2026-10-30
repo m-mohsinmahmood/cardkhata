@@ -280,6 +280,18 @@ export class Repo {
     return r ? mapTxn(r) : null;
   }
 
+  async findTxnByRawSmsId(rawSmsId: number): Promise<Txn | null> {
+    const r = await queryOne<Row>(this.db, 'SELECT * FROM transactions WHERE raw_sms_id = ?', [rawSmsId]);
+    return r ? mapTxn(r) : null;
+  }
+
+  async findRawBySentAt(sentAt: number): Promise<RawSms | null> {
+    const r = await queryOne<Row>(this.db, 'SELECT * FROM raw_sms WHERE sent_at = ? ORDER BY id DESC LIMIT 1', [
+      sentAt,
+    ]);
+    return r ? mapRawSms(r) : null;
+  }
+
   async findTxnByDedupeHash(hash: string): Promise<Txn | null> {
     const r = await queryOne<Row>(this.db, 'SELECT * FROM transactions WHERE dedupe_hash = ?', [hash]);
     return r ? mapTxn(r) : null;
