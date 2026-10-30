@@ -40,6 +40,8 @@ export interface CardKhataPlugin {
   status(): Promise<NativeStatus>;
   openAppSettings(): Promise<void>;
   requestBatteryExemption(): Promise<void>;
+  /** Launch the Splitwise app (or splitwise.com if it isn't installed); `opened` is false if nothing could open. */
+  openSplitwise(): Promise<{ opened: boolean }>;
   addListener(event: 'smsCaptured', fn: (e: { queueSize: number }) => void): Promise<PluginListenerHandle>;
 }
 
@@ -100,6 +102,10 @@ export class CardKhataWeb extends WebPlugin implements CardKhataPlugin {
 
   async requestBatteryExemption(): Promise<void> {
     return;
+  }
+
+  async openSplitwise(): Promise<{ opened: boolean }> {
+    return { opened: false };
   }
 }
 

@@ -1,12 +1,19 @@
 import { Injectable, signal } from '@angular/core';
 import type { ParamMap } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { NavController, ToastController } from '@ionic/angular/standalone';
+import { AlertController, NavController, ToastController } from '@ionic/angular/standalone';
 
+import { App } from '@capacitor/app';
+import { Clipboard } from '@capacitor/clipboard';
+
+import { isInCycle } from '../core/billing-cycle';
 import type { CaptureResult } from '../core/capture';
 import { newTxnCount, runCapture } from '../core/capture';
+import { formatDayMonth } from '../core/dates';
+import { findChainGaps } from '../core/gap-check';
 import { reprocessUnknownCards } from '../core/ingest';
-import type { Gap, RawSms, SplitwiseStatus, Txn } from '../core/models';
+import type { Gap, GapResolution, RawSms, SplitwiseStatus, Txn } from '../core/models';
+import { formatPaisa } from '../core/money';
 import { DEFAULT_BANK_KEYWORD } from '../core/parser';
 import { CardKhata } from '../native/cardkhata-plugin';
 import { AppStore, SETTING } from './app-store.service';
@@ -35,11 +42,17 @@ export class SyncService {
 
   private inFlight: Promise<void> | null = null;
 
+  /** Transaction copied for Splitwise; on return to the app we ask "Added it?". */
+  private awaitingSplitwise: number | null = null;
+
   constructor(
     private readonly store: AppStore,
     private readonly nav: NavController,
     private readonly toasts: ToastController,
-  ) {}
+    private readonly alerts: AlertController,
+  ) {
+    void App.addListener('resume', () => void this.askAddedToSplitwise());
+  }
 
   async keyword(): Promise<string> {
     return (await this.store.repo.getSetting(SETTING.bankKeyword)) || DEFAULT_BANK_KEYWORD;
@@ -80,7 +93,6 @@ export class SyncService {
         });
         this.lastResult.set(result);
         this.lastError.set(null);
-        await this.afterCapture(result);
         if (reason === 'pull' || reason === 'rescan' || reason === 'first') {
           await this.toast(this.describe(result));
         }
@@ -98,11 +110,6 @@ export class SyncService {
     }
   }
 
-  /** Hook for checks that run after new data arrives (gap check in phase 3). */
-  protected async afterCapture(_result: CaptureResult): Promise<void> {
-    return;
-  }
-
   private describe(r: CaptureResult): string {
     const n = newTxnCount(r);
     const review = r.queue.review + (r.scan?.review ?? 0);
@@ -113,11 +120,33 @@ export class SyncService {
     return parts.join(' · ');
   }
 
+  /** Re-run the remaining-limit chain check, then reload everything screens show. */
   async refreshDerived(): Promise<void> {
-    await this.store.refresh();
-    const review = await this.store.repo.listOpenReview();
+    const repo = this.store.repo;
+    await repo.syncGaps(findChainGaps(await repo.listChain()));
+    const open = (await repo.listGaps()).filter((g) => g.direction === 'missing' && g.resolution === 'open');
+    const views: GapView[] = [];
+    for (const gap of open) {
+      const [from, to] = await Promise.all([repo.getTxn(gap.fromTxnId), repo.getTxn(gap.toTxnId)]);
+      if (from && to) {
+        views.push({ gap, from, to });
+      }
+    }
+    this.openGaps.set(views);
+    const review = await repo.listOpenReview();
     this.reviewMessages.set(review);
-    this.store.reviewCount.set(review.length + this.openGaps().length);
+    this.store.reviewCount.set(review.length + views.length);
+    await this.store.refresh();
+  }
+
+  async resolveGap(gapId: number, resolution: GapResolution, txnId: number | null = null): Promise<void> {
+    await this.store.repo.resolveGap(gapId, resolution, txnId);
+    await this.refreshDerived();
+  }
+
+  async dismissReview(rawId: number): Promise<void> {
+    await this.store.repo.setReviewState(rawId, 'dismissed');
+    await this.refreshDerived();
   }
 
   /** A card was added or edited: charges waiting for its ending become transactions. */
@@ -161,8 +190,81 @@ export class SyncService {
   }
 
   async setStatus(ids: readonly number[], status: SplitwiseStatus): Promise<void> {
-    await this.store.repo.setStatus(ids, status);
+    const repo = this.store.repo;
+    const cycle = this.store.cycle();
+    const touched = await Promise.all(ids.map((id) => repo.getTxn(id)));
+    const cardIds = [
+      ...new Set(touched.filter((t): t is Txn => !!t && isInCycle(t.txnDate, cycle)).map((t) => t.cardId)),
+    ];
+    const pendingBefore = new Map<number, number>();
+    for (const cardId of cardIds) {
+      pendingBefore.set(
+        cardId,
+        (await repo.listTxns({ cardId, from: cycle.start, to: cycle.end, status: 'pending' })).length,
+      );
+    }
+    await repo.setStatus(ids, status);
     await this.store.refresh();
+    if (status !== 'added') {
+      return;
+    }
+    // A card's Pending count just reached zero this cycle: mark the moment.
+    for (const cardId of cardIds) {
+      const left = await repo.listTxns({ cardId, from: cycle.start, to: cycle.end, status: 'pending' });
+      if ((pendingBefore.get(cardId) ?? 0) > 0 && left.length === 0) {
+        await this.cycleDone(cardId);
+        return;
+      }
+    }
+  }
+
+  /** "All set" screen — refused while any gap or review item is open (PLAN.md). */
+  private async cycleDone(cardId: number): Promise<void> {
+    const open = this.openGaps().length + this.reviewMessages().length;
+    if (open > 0) {
+      const card = await this.store.repo.getCard(cardId);
+      await this.toast(
+        `${card?.holderName ?? 'Card'} is all in Splitwise — but ${open} review item${open === 1 ? '' : 's'} still open`,
+      );
+      return;
+    }
+    await this.nav.navigateForward(`/cycle-complete/${cardId}`);
+  }
+
+  /** Copies "Smash Burgers · 2,981.40 · 29 Oct" and opens the Splitwise app. */
+  async copyAndOpenSplitwise(txn: Txn): Promise<void> {
+    const shared = txn.owedPaisa !== txn.amountPaisa ? ` (owed ${formatPaisa(txn.owedPaisa)})` : '';
+    const text = `${txn.merchantDisplay} · ${formatPaisa(txn.amountPaisa)}${shared} · ${formatDayMonth(txn.txnDate)}`;
+    await Clipboard.write({ string: text });
+    this.awaitingSplitwise = txn.id;
+    const opened = Capacitor.isNativePlatform() ? (await CardKhata.openSplitwise()).opened : false;
+    if (!opened) {
+      await this.toast(`Copied “${text}”`);
+      if (!Capacitor.isNativePlatform()) {
+        await this.askAddedToSplitwise();
+      }
+    }
+  }
+
+  private async askAddedToSplitwise(): Promise<void> {
+    const id = this.awaitingSplitwise;
+    this.awaitingSplitwise = null;
+    if (id === null) {
+      return;
+    }
+    const txn = await this.store.repo.getTxn(id);
+    if (!txn || txn.splitwiseStatus === 'added') {
+      return;
+    }
+    const alert = await this.alerts.create({
+      header: 'Added it?',
+      message: `${txn.merchantDisplay} · ${formatPaisa(txn.amountPaisa)}`,
+      buttons: [
+        { text: 'Not yet', role: 'cancel' },
+        { text: 'Yes, mark Added', handler: () => void this.setStatus([id], 'added') },
+      ],
+    });
+    await alert.present();
   }
 
   /** Rename the merchant shown for this charge. */
@@ -172,12 +274,26 @@ export class SyncService {
   }
 
   async deleteManualTxn(id: number): Promise<void> {
+    await this.store.repo.reopenGapsResolvedBy(id);
     await this.store.repo.deleteTxn(id);
     await this.refreshDerived();
   }
 
-  /** A transaction was saved from the add / edit form (query params carry its origin). */
-  async afterTxnSaved(_txnId: number | null, _origin: ParamMap): Promise<void> {
+  /**
+   * A transaction was saved from the add / edit form. Query params say where the
+   * form was opened from: a gap (`gapId`, `kind=fee`) or a review message (`rawSmsId`).
+   */
+  async afterTxnSaved(txnId: number | null, origin: ParamMap): Promise<void> {
+    const repo = this.store.repo;
+    const gapId = Number(origin.get('gapId'));
+    const rawSmsId = Number(origin.get('rawSmsId'));
+    if (txnId !== null && gapId > 0) {
+      await repo.resolveGap(gapId, origin.get('kind') === 'fee' ? 'fee' : 'manual_txn', txnId);
+    }
+    if (txnId !== null && rawSmsId > 0) {
+      await repo.linkRawToTxn(txnId, rawSmsId);
+      await repo.setReviewState(rawSmsId, 'resolved');
+    }
     await this.refreshDerived();
   }
 

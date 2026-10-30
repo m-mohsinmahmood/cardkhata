@@ -1,0 +1,119 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe" [style.padding-bottom]="'calc(104px + env(safe-area-inset-bottom))'">
+    <header class="flex flex-col gap-1 px-4 pb-2 pt-6">
+      <h1 class="text-xl font-bold tracking-[-0.02em]">Review</h1>
+      <p class="text-sm font-medium text-muted">
+        @if (total() === 0) { Nothing needs a look right now. } @else { {{ total() }} {{ total() === 1 ? 'item needs' :
+        'items need' }} a look before this cycle can close. }
+      </p>
+    </header>
+
+    @for (v of sync.openGaps(); track v.gap.id) {
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-4 p-6">
+      <div class="flex flex-col items-start gap-2">
+        <span class="rounded-full bg-alert-icon-bg px-3 py-1 text-xs font-bold text-alert"
+          >Possible missing charge</span
+        >
+        <span class="amount text-xl tracking-[-0.02em] text-alert-strong">PKR {{ v.gap.amountPaisa | paisa }}</span>
+        <span class="text-sm font-medium text-muted">The limit dropped more than the charges explain.</span>
+      </div>
+
+      <div class="flex flex-col rounded-2xl bg-inset p-4">
+        <div class="flex gap-3">
+          <div class="flex w-3 flex-col items-center">
+            <span class="mt-1 h-3 w-3 rounded-full" [style.background]="dot(v.from.cardId)"></span>
+            <span class="mt-1 w-0 flex-1 border-0 border-l-2 border-dashed border-[#FCA5A5]"></span>
+          </div>
+          <div class="flex flex-col gap-1 pb-4">
+            <span class="text-sm font-bold">{{ v.from.txnDate | day }} · {{ v.from.merchantDisplay }}</span>
+            <span class="text-xs font-medium text-muted"
+              >Limit left <span class="amount text-ink">{{ v.from.remainingLimitPaisa | paisa }}</span></span
+            >
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex w-3 flex-col items-center">
+            <span class="w-0 flex-1 border-0 border-l-2 border-dashed border-[#FCA5A5]"></span>
+          </div>
+          <div class="flex flex-col gap-1 pb-4">
+            <span class="text-xs font-bold text-alert-strong"
+              >Expected after {{ v.to.merchantDisplay }}
+              <span class="amount">{{ v.gap.expectedPaisa | paisa }}</span></span
+            >
+            <span class="text-xs font-bold text-alert-strong"
+              >Actual <span class="amount">{{ v.gap.actualPaisa | paisa }}</span></span
+            >
+          </div>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex w-3 flex-col items-center">
+            <span class="mt-1 h-3 w-3 rounded-full" [style.background]="dot(v.to.cardId)"></span>
+          </div>
+          <div class="flex flex-col gap-1">
+            <span class="text-sm font-bold">{{ v.to.txnDate | day }} · {{ v.to.merchantDisplay }}</span>
+            <span class="text-xs font-medium text-muted"
+              >Limit left <span class="amount text-ink">{{ v.to.remainingLimitPaisa | paisa }}</span></span
+            >
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button class="btn-primary" (click)="addMissing(v)">
+          <app-icon name="plus" [stroke]="2.5" />Add the missing charge
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button class="btn-tinted !h-11 !rounded-xl" (click)="addFee(v)">It was a fee</button>
+          <button class="btn-secondary" (click)="dismissGap(v)">Dismiss</button>
+        </div>
+      </div>
+    </section>
+    }
+
+    <h2 class="section-label">Unreadable messages</h2>
+    @for (m of sync.reviewMessages(); track m.id) {
+    <section class="surface-card mx-4 mb-2 flex flex-col gap-3 p-4">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-pending-bg text-pending">
+          <app-icon name="sms" />
+        </div>
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="text-sm font-bold">
+            @if (m.reviewReason === 'unknown_card' && !hasCard(m.reviewLast4)) { Card ending {{ m.reviewLast4 }} isn't
+            registered } @else { Couldn't read this charge }
+          </span>
+          <span class="text-xs font-medium text-muted">
+            {{ m.reviewCurrency ?? 'PKR' }} {{ m.reviewAmountPaisa | paisa }} · card {{ m.reviewLast4 }}
+          </span>
+        </div>
+      </div>
+      <p
+        class="line-clamp-4 rounded-2xl bg-inset p-3 font-mono text-xs font-medium leading-5"
+        [textContent]="m.body"
+      ></p>
+      <div class="grid grid-cols-2 gap-2">
+        @if (m.reviewReason === 'unknown_card' && !hasCard(m.reviewLast4)) {
+        <button class="btn-tinted !h-11 !rounded-xl" (click)="createCard(m)">Create card {{ m.reviewLast4 }}</button>
+        } @else {
+        <button class="btn-tinted !h-11 !rounded-xl" (click)="makeTxn(m)">Make transaction</button>
+        }
+        <button class="btn-secondary" (click)="dismissMessage(m)">Dismiss</button>
+      </div>
+    </section>
+    } @empty {
+    <div class="mx-4 flex items-center gap-3 rounded-card border border-solid border-line bg-surface p-4">
+      <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-added-bg text-added">
+        <app-icon name="check" [stroke]="2.5" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-bold">All clear</span>
+        <span class="text-xs font-medium text-muted">Every BOP message so far was read.</span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div slot="fixed" class="bottom-0 left-0 right-0 w-full" style="position: fixed">
+    <app-tab-bar active="review" />
+  </div>
+</ion-content>

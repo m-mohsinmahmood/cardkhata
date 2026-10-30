@@ -10,6 +10,10 @@ export const routes: Routes = [
   { path: 'card-edit/:id', loadComponent: () => import('./pages/card-edit.page').then((m) => m.CardEditPage) },
   { path: 'txn/:id', loadComponent: () => import('./pages/txn-detail.page').then((m) => m.TxnDetailPage) },
   { path: 'txn-edit/:id', loadComponent: () => import('./pages/txn-edit.page').then((m) => m.TxnEditPage) },
+  {
+    path: 'cycle-complete/:cardId',
+    loadComponent: () => import('./pages/cycle-complete.page').then((m) => m.CycleCompletePage),
+  },
   { path: 'onboarding', loadComponent: () => import('./pages/onboarding.page').then((m) => m.OnboardingPage) },
   { path: '**', redirectTo: 'home' },
 ];

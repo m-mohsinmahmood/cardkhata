@@ -43,3 +43,22 @@ export async function addCharge(
 export async function settle(page: Page): Promise<void> {
   await page.waitForTimeout(700);
 }
+
+/** The six PLAN.md fixtures as a fake inbox, timestamped in the order the bank sent them. */
+export function fixtureInbox(fixtures: readonly string[]): unknown[] {
+  const times = [
+    Date.UTC(2026, 9, 29, 15, 30),
+    Date.UTC(2026, 9, 29, 9, 0),
+    Date.UTC(2026, 9, 25, 16, 0),
+    Date.UTC(2026, 9, 25, 12, 0),
+    Date.UTC(2026, 9, 25, 11, 0),
+    Date.UTC(2026, 9, 25, 10, 0),
+  ];
+  return fixtures.map((body, i) => ({
+    androidId: String(100 + i),
+    address: 'BOP',
+    body,
+    sentAt: times[i] - 5000,
+    receivedAt: times[i],
+  }));
+}

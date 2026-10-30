@@ -2,6 +2,8 @@ import type {
   Card,
   CardColour,
   Category,
+  Gap,
+  GapResolution,
   MerchantAlias,
   ParseStatus,
   RawSms,
@@ -11,6 +13,7 @@ import type {
   Txn,
   TxnOrigin,
 } from '../core/models';
+import type { ChainItem, GapFinding } from '../core/gap-check';
 import { CARD_COLOURS } from '../core/models';
 import { queryOne } from './db';
 import type { SqlDb, SqlValue } from './db';
@@ -79,6 +82,20 @@ export function mapRawSms(r: Row): RawSms {
     reviewAmountPaisa: numOrNull(r['review_amount_paisa']),
     reviewCurrency: strOrNull(r['review_currency']),
     reviewReason: strOrNull(r['review_reason']) as RawSms['reviewReason'],
+  };
+}
+
+export function mapGap(r: Row): Gap {
+  return {
+    id: num(r['id']),
+    fromTxnId: num(r['from_txn_id']),
+    toTxnId: num(r['to_txn_id']),
+    amountPaisa: num(r['amount_paisa']),
+    expectedPaisa: num(r['expected_paisa']),
+    actualPaisa: num(r['actual_paisa']),
+    direction: str(r['direction']) as Gap['direction'],
+    resolution: str(r['resolution']) as GapResolution,
+    resolvedTxnId: numOrNull(r['resolved_txn_id']),
   };
 }
 
@@ -438,6 +455,91 @@ export class Repo {
   async countRaw(): Promise<number> {
     const r = await queryOne<Row>(this.db, 'SELECT COUNT(*) AS n FROM raw_sms');
     return num(r?.['n'] ?? 0);
+  }
+
+  async linkRawToTxn(txnId: number, rawSmsId: number): Promise<void> {
+    await this.db.run('UPDATE transactions SET raw_sms_id = ? WHERE id = ?', [rawSmsId, txnId]);
+  }
+
+  // ---------- gaps ----------
+
+  /** Every charge that carries a remaining limit (the chain), oldest first. */
+  async listChain(): Promise<ChainItem[]> {
+    const rows = await this.db.query<Row>(
+      `SELECT id, currency, amount_paisa, remaining_limit_paisa, received_at FROM transactions
+       WHERE remaining_limit_paisa IS NOT NULL ORDER BY received_at, id`,
+    );
+    return rows.map((r) => ({
+      id: num(r['id']),
+      currency: str(r['currency']),
+      amountPaisa: num(r['amount_paisa']),
+      remainingLimitPaisa: num(r['remaining_limit_paisa']),
+      receivedAt: num(r['received_at']),
+    }));
+  }
+
+  async listGaps(): Promise<Gap[]> {
+    return (await this.db.query<Row>('SELECT * FROM gaps ORDER BY id')).map(mapGap);
+  }
+
+  async getGap(id: number): Promise<Gap | null> {
+    const r = await queryOne<Row>(this.db, 'SELECT * FROM gaps WHERE id = ?', [id]);
+    return r ? mapGap(r) : null;
+  }
+
+  async resolveGap(id: number, resolution: GapResolution, resolvedTxnId: number | null = null): Promise<void> {
+    await this.db.run('UPDATE gaps SET resolution = ?, resolved_txn_id = ?, updated_at = ? WHERE id = ?', [
+      resolution,
+      resolvedTxnId,
+      this.now(),
+      id,
+    ]);
+  }
+
+  /**
+   * Make the gaps table match the current chain. A gap that still exists keeps
+   * its resolution (unless its amount changed); new ones start open, or as a
+   * payment when the limit went up; gaps no longer in the chain (e.g. the
+   * missing SMS arrived later) are removed.
+   */
+  async syncGaps(findings: readonly GapFinding[]): Promise<void> {
+    const now = this.now();
+    await this.db.transaction(async () => {
+      const existing = new Map((await this.listGaps()).map((g) => [`${g.fromTxnId}:${g.toTxnId}`, g]));
+      for (const f of findings) {
+        const key = `${f.fromTxnId}:${f.toTxnId}`;
+        const old = existing.get(key);
+        existing.delete(key);
+        const fresh: GapResolution = f.direction === 'limit_up' ? 'payment' : 'open';
+        if (old && old.amountPaisa === f.amountPaisa && old.direction === f.direction) {
+          continue;
+        }
+        if (old) {
+          await this.db.run(
+            `UPDATE gaps SET amount_paisa = ?, expected_paisa = ?, actual_paisa = ?, direction = ?, resolution = ?,
+             resolved_txn_id = NULL, updated_at = ? WHERE id = ?`,
+            [f.amountPaisa, f.expectedPaisa, f.actualPaisa, f.direction, fresh, now, old.id],
+          );
+        } else {
+          await this.db.run(
+            `INSERT INTO gaps (from_txn_id, to_txn_id, amount_paisa, expected_paisa, actual_paisa, direction, resolution,
+             created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [f.fromTxnId, f.toTxnId, f.amountPaisa, f.expectedPaisa, f.actualPaisa, f.direction, fresh, now, now],
+          );
+        }
+      }
+      for (const stale of existing.values()) {
+        await this.db.run('DELETE FROM gaps WHERE id = ?', [stale.id]);
+      }
+    });
+  }
+
+  /** A deleted manual charge can no longer explain a gap: reopen it. */
+  async reopenGapsResolvedBy(txnId: number): Promise<void> {
+    await this.db.run(
+      "UPDATE gaps SET resolution = 'open', resolved_txn_id = NULL, updated_at = ? WHERE resolved_txn_id = ?",
+      [this.now(), txnId],
+    );
   }
 
   // ---------- merchant aliases ----------

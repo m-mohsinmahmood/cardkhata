@@ -1,0 +1,67 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-40">
+    <header class="flex px-2 pt-2">
+      <button
+        aria-label="Close"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="close()"
+      >
+        <app-icon name="close" [size]="22" />
+      </button>
+    </header>
+
+    <section class="flex flex-col items-center gap-6 px-6 pt-6 text-center">
+      <div aria-hidden="true" class="flex h-44 w-44 items-center justify-center rounded-full bg-[rgba(37,99,235,0.05)]">
+        <div class="flex h-[136px] w-[136px] items-center justify-center rounded-full bg-accent-soft">
+          <div class="flex h-24 w-24 items-center justify-center rounded-full bg-accent text-white shadow-fab">
+            <app-icon name="check" [size]="44" [stroke]="2.5" />
+          </div>
+        </div>
+      </div>
+      <div class="flex flex-col gap-2">
+        <h1 class="text-xl font-bold tracking-[-0.02em]">{{ card()?.holderName }} is all set</h1>
+        <p class="text-sm font-medium text-muted">Every charge this cycle is in Splitwise.</p>
+      </div>
+    </section>
+
+    <section aria-label="Cycle summary" class="surface-card mx-4 mt-6 px-4 py-2">
+      <div class="flex min-h-[48px] items-center justify-between">
+        <span class="text-sm font-medium text-muted">Charged</span>
+        <span class="amount text-sm">{{ totals().chargedPaisa | paisa }}</span>
+      </div>
+      <div class="flex min-h-[48px] items-center justify-between border-0 border-t border-solid border-divider">
+        <span class="text-sm font-medium text-muted">Owed by holder</span>
+        <span class="amount text-sm">{{ totals().owedPaisa | paisa }}</span>
+      </div>
+      <div class="flex min-h-[48px] items-center justify-between border-0 border-t border-solid border-divider">
+        <span class="text-sm font-medium text-muted">In Splitwise</span>
+        <span class="rounded-full bg-added-bg px-3 py-1 text-xs font-bold text-added"
+          >{{ totals().addedCount }} of {{ totals().trackedCount }}</span
+        >
+      </div>
+      <div class="flex min-h-[48px] items-center justify-between border-0 border-t border-solid border-divider">
+        <span class="text-sm font-medium text-muted">Bill closes</span>
+        <span class="text-sm font-bold">{{ store.cycle().end | day }}</span>
+      </div>
+    </section>
+
+    <div
+      class="mx-4 mt-2 flex items-center gap-3 rounded-2xl border border-solid border-[rgba(37,99,235,0.08)] bg-[rgba(37,99,235,0.05)] p-4"
+    >
+      <span class="text-accent-strong"><app-icon name="bell" /></span>
+      <span class="text-sm font-medium text-accent-strong">You'll get a nudge when the next charge lands.</span>
+    </div>
+  </div>
+
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 flex w-full flex-col gap-2"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    <button class="btn-primary" (click)="share()"><app-icon name="share" />Share statement</button>
+    <button class="flex h-11 items-center justify-center text-sm font-bold text-accent-strong" (click)="close()">
+      Back to home
+    </button>
+  </div>
+</ion-content>

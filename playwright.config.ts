@@ -6,6 +6,8 @@ const baseURL = 'http://localhost:4317';
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
+  // A stuck browser must never hold the run open: stop everything after 10 minutes.
+  globalTimeout: 10 * 60_000,
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 2 : 0,
   reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',

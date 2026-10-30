@@ -126,4 +126,15 @@
     </section>
     }
   </div>
+
+  @if (txn(); as t) {
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 w-full"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    <button class="btn-primary" (click)="copyToSplitwise(t)"><app-icon name="copy" />Copy &amp; open Splitwise</button>
+  </div>
+  }
 </ion-content>

@@ -36,6 +36,7 @@ class CardKhataPlugin : Plugin() {
         current = WeakReference(this)
         Notifications.createChannels(context)
         DailyScanWorker.schedule(context)
+        ReminderWorker.schedule(context)
     }
 
     /** Settings the receiver and workers need when the app isn't running. */
@@ -47,6 +48,7 @@ class CardKhataPlugin : Plugin() {
         call.getBoolean("remindersEnabled")?.let { config.remindersEnabled = it }
         call.getString("dbFileName")?.let { config.dbFileName = it }
         DailyScanWorker.schedule(context)
+        ReminderWorker.schedule(context)
         call.resolve()
     }
 
@@ -142,6 +144,19 @@ class CardKhataPlugin : Plugin() {
         call.resolve()
     }
 
+    /** Opens the Splitwise app, or splitwise.com when it isn't installed. */
+    @PluginMethod
+    fun openSplitwise(call: PluginCall) {
+        val launch = context.packageManager.getLaunchIntentForPackage(SPLITWISE_PACKAGE)
+        val intent = launch ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://secure.splitwise.com/"))
+        try {
+            context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            call.resolve(JSObject().put("opened", true).put("app", launch != null))
+        } catch (e: Exception) {
+            call.resolve(JSObject().put("opened", false).put("app", false))
+        }
+    }
+
     private fun toJs(list: List<CapturedSms>): JSArray = JSArray().also { arr ->
         list.forEach { arr.put(JSObject.fromJSONObject(it.toJson())) }
     }
@@ -151,6 +166,7 @@ class CardKhataPlugin : Plugin() {
     }
 
     companion object {
+        const val SPLITWISE_PACKAGE = "com.Splitwise.SplitwiseMobile"
         private var current: WeakReference<CardKhataPlugin>? = null
 
         /** Called by the receiver: if the app is open, tell it to drain the queue now. */

@@ -53,6 +53,11 @@
         </provider>
     </application>
 
+    <!-- Android 11+ package visibility: lets "Copy & open Splitwise" find the app. -->
+    <queries>
+        <package android:name="com.Splitwise.SplitwiseMobile" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

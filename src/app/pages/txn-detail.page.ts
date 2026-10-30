@@ -184,6 +184,10 @@ export class TxnDetailPage {
     await modal.present();
   }
 
+  async copyToSplitwise(t: Txn): Promise<void> {
+    await this.sync.copyAndOpenSplitwise(t);
+  }
+
   async more(): Promise<void> {
     const t = this.txn();
     if (!t) {

@@ -49,16 +49,17 @@ Legend: `[x]` done and verified · `[ ]` not done · `[~]` done with a caveat (s
 
 ## Phase 3 — Never miss + Splitwise
 
-- [ ] Gap check over the remaining-limit chain; limit-up = payment (auto, no alert); resolutions kept across re-runs
-- [ ] Gate test: fixtures → exactly one gap, PKR 8,878.00, Paolas → Aramco
-- [ ] Review inbox (mockup 04): gap cards (add missing charge / fee / dismiss), unreadable messages (make transaction, create card, dismiss)
-- [ ] Home alert strip + Review badge driven by open gaps + review items
-- [ ] Splitwise status: swipe right = Added, left = Personal; long-press multi-select bulk actions
-- [ ] Copy & open Splitwise, "Added it?" on return
-- [ ] Pending tab (all pending across cards)
-- [ ] Cycle complete screen (mockup 06), refused while gaps / review items are open
-- [ ] Weekly "pending in Splitwise" reminder (WorkManager, reads the DB read-only)
-- [ ] Tests green, builds green; commit "Phase 3: …"
+- [x] Gap check over the remaining-limit chain; limit-up = payment (auto, no alert); resolutions kept across re-runs
+- [x] Gate test: fixtures → exactly one gap, PKR 8,878.00, Paolas → Aramco
+- [x] Review inbox (mockup 04): gap cards (add missing charge / fee / dismiss), unreadable messages (make transaction, create card, dismiss)
+- [x] Home alert strip + Review badge driven by open gaps + review items
+- [x] Splitwise status: swipe right = Added, left = Personal; long-press multi-select bulk actions
+- [x] Copy & open Splitwise, "Added it?" on return
+- [x] Pending tab (all pending across cards)
+- [x] Cycle complete screen (mockup 06), refused while gaps / review items are open
+- [~] Weekly "pending in Splitwise" reminder (WorkManager, reads the DB read-only) — schedule + text JVM-tested; firing needs the phone
+- [x] Browser e2e of gap → review → resolve → swipe / multi-select → all-set (e2e/phase3.spec.ts)
+- [x] Tests green, builds green; commit "Phase 3: …"
 
 ## Phase 4 — Safety and sharing
 
@@ -94,3 +95,11 @@ Legend: `[x]` done and verified · `[ ]` not done · `[~]` done with a caveat (s
 20. **`last_scan_at` only moves forward after an error-free scan.** First launch (or Settings → Rescan) scans the whole inbox.
 21. **Onboarding shows only on the phone, once** (setting `onboarded`). "Continue without SMS for now" lets you finish without SMS access; Settings → Permissions health check (phase 4) brings you back to it.
 22. **Browser fallback for the plugin** reads a fake inbox/queue from localStorage (`cardkhata-dev-inbox`, `cardkhata-dev-queue`) so `ionic serve` and the e2e tests run the real pipeline.
+23. **Gap check order = SMS received time** (then id). Hand-entered charges have no remaining limit and sit outside the chain. The step *into* a foreign-currency charge is skipped (unknown conversion rate), but that charge still anchors the next step.
+24. **Gaps are recomputed on every refresh.** A gap keeps its resolution while the same pair and amount persist. If the missing SMS turns up later (e.g. a delayed inbox scan), the gap disappears by itself. Caveat: if you had already added that charge by hand, you'd then have it twice; delete the manual one.
+25. **"It was a fee" adds a "Bank fee" charge** (category Bank fee) on the card you pick, so the cycle total matches the bill (PLAN.md "Fees and taxes"). "Add the missing charge" opens the manual form prefilled with the amount and the date of the later charge. Payment/refund labelling is automatic: a limit that went *up* is stored as `payment` and never alerts.
+26. **Review → "Make transaction"** opens the manual form prefilled with the amount and card it could read; the saved charge is linked to the SMS (`raw_sms_id`) so the original text stays viewable.
+27. **Weekly reminder** = WorkManager one-time job that reschedules itself after each run (default Sunday 19:00; configurable in Settings, phase 4). It opens the app's SQLite file read-only, so the list is current even if the app wasn't opened. PKR rows only.
+28. **Copy & open Splitwise** copies "Merchant · amount · date" and adds "(owed X)" when the owed amount differs. It opens the Splitwise app (package `com.Splitwise.SplitwiseMobile`) or splitwise.com if the app isn't installed, then asks "Added it?" when you come back.
+29. **"All set" screen** appears when marking charges Added takes a card's Pending count for the selected cycle from >0 to 0, and only if no gap or review item is open (otherwise a toast explains why).
+30. **Long-press bug found by e2e and fixed.** The long-press directive was never attached: its selector needs the `appLongPress` attribute, but the template only had the `(appLongPress)` event binding. It also swallows the click that follows a hold, so the row isn't immediately deselected.

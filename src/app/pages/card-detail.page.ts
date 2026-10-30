@@ -7,9 +7,11 @@ import type { Card, SplitwiseStatus, Txn } from '../core/models';
 import { formatPaisa } from '../core/money';
 import { computeTotals } from '../core/totals';
 import { AppStore } from '../services/app-store.service';
-import { CategoryIconComponent, StatusPillComponent, cardColourVar } from '../ui/bits';
+import { SyncService } from '../services/sync.service';
+import { cardColourVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
 import { CyclePipe, DayPipe, PaisaPipe } from '../ui/pipes';
+import { TxnRowComponent } from '../ui/txn-row.component';
 
 type Filter = 'all' | 'pending' | 'added';
 
@@ -42,12 +44,13 @@ export function rowSubtitle(t: Txn, formatOwed: (p: number) => string): string {
 @Component({
   selector: 'app-card-detail',
   standalone: true,
-  imports: [IonContent, IconComponent, CategoryIconComponent, StatusPillComponent, PaisaPipe, DayPipe, CyclePipe],
+  imports: [IonContent, IconComponent, TxnRowComponent, PaisaPipe, DayPipe, CyclePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'card-detail.page.html',
 })
 export class CardDetailPage {
   readonly store = inject(AppStore);
+  private readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
   private readonly sheets = inject(ActionSheetController);
   private readonly cardId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
@@ -58,6 +61,15 @@ export class CardDetailPage {
   readonly query = signal('');
   readonly searching = signal(false);
   readonly fmt = formatPaisa;
+  readonly selecting = signal(false);
+  readonly selected = signal<ReadonlySet<number>>(new Set());
+  readonly emptyText = computed(() =>
+    this.query()
+      ? `No merchant matches “${this.query()}”.`
+      : this.filter() === 'all'
+        ? 'No charges on this card this cycle.'
+        : 'Nothing here.',
+  );
 
   readonly totals = computed(() => computeTotals(this.txns()));
   readonly visible = computed(() => {
@@ -122,6 +134,36 @@ export class CardDetailPage {
       ],
     });
     await sheet.present();
+  }
+
+  async setStatus(ids: number[], status: SplitwiseStatus): Promise<void> {
+    await this.sync.setStatus(ids, status);
+  }
+
+  startSelect(id: number): void {
+    this.selecting.set(true);
+    this.selected.set(new Set([id]));
+  }
+
+  toggle(id: number): void {
+    const next = new Set(this.selected());
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    this.selected.set(next);
+  }
+
+  async bulk(status: SplitwiseStatus): Promise<void> {
+    const ids = [...this.selected()];
+    this.endSelect();
+    await this.sync.setStatus(ids, status);
+  }
+
+  endSelect(): void {
+    this.selecting.set(false);
+    this.selected.set(new Set());
   }
 
   add(): void {
