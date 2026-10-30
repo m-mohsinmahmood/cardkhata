@@ -33,14 +33,25 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "sql-wasm-browser.wasm",
+                "input": "node_modules/sql.js/dist",
+                "output": "assets/sqljs"
               }
             ],
             "styles": [
-              "src/global.scss",
-              "src/theme/variables.scss"
+              "node_modules/@fontsource/plus-jakarta-sans/500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/700.css",
+              "node_modules/@fontsource/jetbrains-mono/500.css",
+              "node_modules/@fontsource/jetbrains-mono/700.css",
+              "src/global.scss"
             ],
             "scripts": [],
-            "browser": "src/main.ts"
+            "browser": "src/main.ts",
+            "allowedCommonJsDependencies": [
+              "sql.js"
+            ]
           },
           "configurations": {
             "production": {
@@ -52,8 +63,8 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "2kb",
-                  "maximumError": "4kb"
+                  "maximumWarning": "4kb",
+                  "maximumError": "8kb"
                 }
               ],
               "fileReplacements": [
@@ -111,13 +122,22 @@
                 "glob": "**/*",
                 "input": "src/assets",
                 "output": "assets"
+              },
+              {
+                "glob": "sql-wasm-browser.wasm",
+                "input": "node_modules/sql.js/dist",
+                "output": "assets/sqljs"
               }
             ],
             "styles": [
-              "src/global.scss",
-              "src/theme/variables.scss"
+              "node_modules/@fontsource/plus-jakarta-sans/500.css",
+              "node_modules/@fontsource/plus-jakarta-sans/700.css",
+              "node_modules/@fontsource/jetbrains-mono/500.css",
+              "node_modules/@fontsource/jetbrains-mono/700.css",
+              "src/global.scss"
             ],
-            "scripts": []
+            "scripts": [],
+            "karmaConfig": "karma.conf.js"
           }
         },
         "lint": {

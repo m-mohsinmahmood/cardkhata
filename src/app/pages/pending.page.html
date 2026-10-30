@@ -1,0 +1,59 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe" [style.padding-bottom]="'calc(104px + env(safe-area-inset-bottom))'">
+    <header class="flex flex-col gap-1 px-4 pb-2 pt-6">
+      <h1 class="text-xl font-bold tracking-[-0.02em]">Pending</h1>
+      <p class="text-sm font-medium text-muted">
+        @if (pending().length) { {{ pending().length | plural: 'charge' }} to add in Splitwise · PKR {{
+        total().pendingPaisa | paisa }} } @else { Everything is in Splitwise. }
+      </p>
+    </header>
+
+    @for (g of groups(); track g.card.id) {
+    <h2 class="section-label flex items-center justify-between">
+      <span class="flex items-center gap-2"
+        ><span class="h-2 w-2 rounded-full" [style.background]="colourVar(g.card.colour)"></span>{{ g.card.holderName }}
+        · {{ g.card.last4 }}</span
+      >
+      <span class="amount normal-case tracking-normal">{{ g.owedPaisa | paisa }}</span>
+    </h2>
+    <div class="surface-card mx-4 overflow-hidden">
+      @for (t of g.rows; track t.id; let first = $first) {
+      <button
+        class="flex w-full items-center gap-3 p-4 text-left text-ink"
+        [class.border-t]="!first"
+        [class.border-solid]="!first"
+        [class.border-divider]="!first"
+        style="border-left: 0; border-right: 0; border-bottom: 0"
+        (click)="open(t)"
+      >
+        <app-category-icon [category]="t.category" />
+        <div class="flex min-w-0 flex-1 flex-col gap-1">
+          <span class="truncate text-sm font-bold">{{ t.merchantDisplay }}</span>
+          <span class="truncate text-xs font-medium text-muted"
+            >{{ t.txnDate | day }}{{ t.owedPaisa !== t.amountPaisa ? ' · owed ' + fmt(t.owedPaisa) : '' }}</span
+          >
+        </div>
+        <div class="flex flex-col items-end gap-1">
+          <span class="amount text-sm">{{ t.amountPaisa | paisa }}</span>
+          <app-status-pill [status]="t.splitwiseStatus" />
+        </div>
+      </button>
+      }
+    </div>
+    } @empty {
+    <div class="surface-card mx-4 mt-4 flex items-center gap-3 p-4">
+      <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-added-bg text-added">
+        <app-icon name="check" [stroke]="2.5" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <span class="text-sm font-bold">All clear</span>
+        <span class="text-xs font-medium text-muted">No charge is waiting to be added to Splitwise.</span>
+      </div>
+    </div>
+    }
+  </div>
+
+  <div slot="fixed" class="bottom-0 left-0 right-0 w-full" style="position: fixed">
+    <app-tab-bar active="pending" />
+  </div>
+</ion-content>

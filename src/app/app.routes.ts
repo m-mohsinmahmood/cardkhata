@@ -1,13 +1,14 @@
 import type { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  {
-    path: 'home',
-    loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
-  },
-  {
-    path: '',
-    redirectTo: 'home',
-    pathMatch: 'full',
-  },
+  { path: '', redirectTo: 'home', pathMatch: 'full' },
+  { path: 'home', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
+  { path: 'pending', loadComponent: () => import('./pages/pending.page').then((m) => m.PendingPage) },
+  { path: 'review', loadComponent: () => import('./pages/review.page').then((m) => m.ReviewPage) },
+  { path: 'settings', loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
+  { path: 'card/:id', loadComponent: () => import('./pages/card-detail.page').then((m) => m.CardDetailPage) },
+  { path: 'card-edit/:id', loadComponent: () => import('./pages/card-edit.page').then((m) => m.CardEditPage) },
+  { path: 'txn/:id', loadComponent: () => import('./pages/txn-detail.page').then((m) => m.TxnDetailPage) },
+  { path: 'txn-edit/:id', loadComponent: () => import('./pages/txn-edit.page').then((m) => m.TxnEditPage) },
+  { path: '**', redirectTo: 'home' },
 ];

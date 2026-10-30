@@ -1,27 +1,36 @@
-import { defineConfig, devices } from '@playwright/test';
+import { defineConfig } from '@playwright/test';
 
-const baseURL = 'http://localhost:4200';
+// A dedicated port: 4200 is often taken by other projects' dev servers.
+const baseURL = 'http://localhost:4317';
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
-  forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
+  fullyParallel: false,
+  forbidOnly: !!process.env['CI'],
+  retries: process.env['CI'] ? 2 : 0,
+  reporter: process.env['CI'] ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL,
     trace: 'on-first-retry',
   },
   projects: [
     {
-      name: 'Mobile Chrome',
-      use: { ...devices['Pixel 7'] },
+      // Galaxy S21 FE viewport (the mockups' 384×832). Uses the installed Chrome
+      // so no Playwright browser download is needed.
+      name: 'Galaxy S21 FE',
+      use: {
+        channel: 'chrome',
+        viewport: { width: 384, height: 832 },
+        deviceScaleFactor: 2.8,
+        isMobile: true,
+        hasTouch: true,
+      },
     },
   ],
   webServer: {
-    command: 'npm start -- --port 4200',
+    command: 'npm start -- --port 4317',
     url: baseURL,
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

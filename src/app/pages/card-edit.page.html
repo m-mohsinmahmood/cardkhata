@@ -1,0 +1,119 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-32">
+    <header class="flex items-center justify-between px-2 pt-2">
+      <button
+        aria-label="Close"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="close()"
+      >
+        <app-icon name="close" [size]="22" />
+      </button>
+      <h1 class="text-md font-bold">{{ editId() ? 'Edit card' : 'Add card' }}</h1>
+      <span class="w-11"></span>
+    </header>
+
+    <div
+      aria-hidden="true"
+      class="mx-4 mt-2 flex h-[200px] flex-col justify-between rounded-card p-6 text-white transition-colors"
+      [style.background]="colourVar(colour())"
+      style="
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.2),
+          0 16px 32px rgba(15, 23, 42, 0.2);
+      "
+    >
+      <div class="flex items-center justify-between">
+        <div class="h-7 w-10 rounded-md bg-white/50"></div>
+        <span class="text-xs font-bold text-white/85">CardKhata</span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <span class="amount text-md tracking-[0.08em]">•••• {{ maskedLast4() }}</span>
+        <span class="truncate text-sm font-medium text-white/85">{{ holderName() || 'Holder name' }}</span>
+      </div>
+    </div>
+
+    <form class="flex flex-col gap-4 px-4 pt-6" (submit)="$event.preventDefault(); save()">
+      <div class="flex flex-col gap-2">
+        <label for="holder" class="field-label">Holder name</label>
+        <input
+          id="holder"
+          class="field-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Who uses this card"
+          [value]="holderName()"
+          (input)="holderName.set($any($event.target).value)"
+        />
+      </div>
+      <div class="flex flex-col gap-2">
+        <label for="last4" class="field-label">Last 4 digits</label>
+        <input
+          id="last4"
+          class="field-input amount text-md tracking-[0.2em]"
+          type="text"
+          inputmode="numeric"
+          maxlength="4"
+          autocomplete="off"
+          placeholder="0000"
+          [value]="last4()"
+          (input)="onLast4($event)"
+        />
+        <span class="text-xs font-medium text-muted">Only the last 4 are stored. Bank SMS never shows more.</span>
+        @if (error()) {
+        <span class="text-xs font-bold text-alert-strong" role="alert">{{ error() }}</span>
+        }
+      </div>
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="field-label pb-2">Colour</legend>
+        <div role="radiogroup" aria-label="Card colour" class="flex gap-4">
+          @for (c of colours; track c) {
+          <button
+            type="button"
+            role="radio"
+            class="h-11 w-11 rounded-full"
+            [attr.aria-checked]="colour() === c"
+            [attr.aria-label]="colourNames[c]"
+            [style.background]="colourVar(c)"
+            [style.box-shadow]="colour() === c ? '0 0 0 3px var(--ck-base), 0 0 0 5px ' + colourVar(c) : 'none'"
+            (click)="colour.set(c)"
+          ></button>
+          }
+        </div>
+      </fieldset>
+      <div class="flex items-center gap-4 rounded-2xl border border-solid border-line bg-surface p-4">
+        <div class="flex flex-1 flex-col gap-1">
+          <span id="track-label" class="text-sm font-bold">Track for Splitwise</span>
+          <span class="text-xs font-medium text-muted">Turn off for your own card. Its charges become Personal.</span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-labelledby="track-label"
+          class="relative h-8 w-[52px] flex-none rounded-full transition-colors"
+          [attr.aria-checked]="trackSplitwise()"
+          [class]="trackSplitwise() ? 'bg-accent' : 'bg-track'"
+          (click)="trackSplitwise.set(!trackSplitwise())"
+        >
+          <span
+            class="absolute top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all"
+            [style.left]="trackSplitwise() ? '24px' : '4px'"
+          ></span>
+        </button>
+      </div>
+      @if (editId()) {
+      <button type="button" class="btn-secondary w-full text-alert-strong" (click)="remove()">
+        <app-icon name="trash" [size]="18" />&nbsp;Delete card
+      </button>
+      }
+    </form>
+  </div>
+
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 w-full"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    <button class="btn-primary" [disabled]="!valid() || saving()" (click)="save()">Save card</button>
+  </div>
+</ion-content>

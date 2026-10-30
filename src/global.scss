@@ -1,37 +1,142 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
 /* Core CSS required for Ionic components to work properly */
-@import "@ionic/angular/css/core.css";
+@import '@ionic/angular/css/core.css';
 
 /* Basic CSS for apps built with Ionic */
-@import "@ionic/angular/css/normalize.css";
-@import "@ionic/angular/css/structure.css";
-@import "@ionic/angular/css/typography.css";
-@import "@ionic/angular/css/display.css";
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
 
-/* Optional CSS utils that can be commented out */
-@import "@ionic/angular/css/padding.css";
-@import "@ionic/angular/css/float-elements.css";
-@import "@ionic/angular/css/text-alignment.css";
-@import "@ionic/angular/css/text-transformation.css";
-@import "@ionic/angular/css/flex-utils.css";
+@import './theme/tokens.scss';
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+@tailwind components;
+@tailwind utilities;
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* Map CardKhata tokens onto Ionic so its components follow light / dark mode. */
+:root {
+  --ion-font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ion-background-color: var(--ck-base);
+  --ion-background-color-rgb: 244, 246, 250;
+  --ion-text-color: var(--ck-text);
+  --ion-text-color-rgb: 15, 23, 42;
+  --ion-item-background: var(--ck-surface);
+  --ion-card-background: var(--ck-surface);
+  --ion-toolbar-background: var(--ck-base);
+  --ion-border-color: var(--ck-divider);
+  --ion-color-primary: #2563eb;
+  --ion-color-primary-rgb: 37, 99, 235;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #1d4ed8;
+  --ion-color-primary-tint: #3b82f6;
+  --ion-color-danger: #b91c1c;
+  --ion-color-success: #15803d;
+  --ion-color-warning: #b45309;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ion-background-color-rgb: 10, 15, 28;
+    --ion-text-color-rgb: 232, 237, 246;
+    --ion-color-step-50: #121a2b;
+    --ion-color-step-100: #18233d;
+    --ion-color-step-150: #1e2940;
+  }
+}
+
+body {
+  background: var(--ck-base);
+  color: var(--ck-text);
+  font-family: var(--ion-font-family);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tailwind's preflight is off, so reset the few defaults the mockups rely on. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 0;
+}
+input,
+textarea,
+select {
+  font-family: inherit;
+  color: inherit;
+}
+
+.amount {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Primary button: accent with a 1 px inset white highlight (PLAN.md "Depth"). */
+.btn-primary {
+  @apply flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-accent text-sm font-bold text-white shadow-primary;
+}
+.btn-primary:disabled {
+  opacity: 0.5;
+}
+.btn-tinted {
+  @apply flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-solid border-[rgba(37,99,235,0.12)] bg-accent-soft text-sm font-bold text-accent-strong;
+}
+.btn-secondary {
+  @apply flex h-11 items-center justify-center rounded-xl border border-solid border-line-strong bg-surface text-sm font-bold text-subtle;
+}
+
+.surface-card {
+  @apply rounded-card border border-solid border-line bg-surface shadow-card;
+}
+
+.section-label {
+  @apply px-4 pb-2 pt-6 text-xs font-bold uppercase tracking-[0.04em] text-muted;
+}
+
+.field-label {
+  @apply text-xs font-bold text-muted;
+}
+
+.field-input {
+  @apply h-[52px] w-full rounded-2xl border border-solid border-line-strong bg-surface px-4 text-sm font-medium text-ink outline-none;
+}
+.field-input:focus {
+  border: 2px solid var(--ck-accent);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+}
+
+/* Sticky bottom action area used by detail screens. */
+.bottom-bar {
+  @apply bg-base px-4 pb-6 pt-4;
+}
+
+ion-content {
+  --background: var(--ck-base);
+}
+
+ion-item-sliding ion-item {
+  --background: var(--ck-surface);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+/* Highlight the current cycle in the cycle switcher sheet. */
+.ck-sheet-selected {
+  font-weight: 700 !important;
+  color: var(--ck-accent-text) !important;
+}

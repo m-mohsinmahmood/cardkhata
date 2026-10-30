@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CardKhata</string>
+    <string name="title_activity_main">CardKhata</string>
+    <string name="package_name">com.mohsin.cardkhata</string>
+    <string name="custom_url_scheme">com.mohsin.cardkhata</string>
+</resources>

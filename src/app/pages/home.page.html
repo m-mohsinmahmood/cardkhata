@@ -1,0 +1,156 @@
+<ion-content [fullscreen]="true">
+  <ion-refresher slot="fixed" (ionRefresh)="pullToRefresh($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <div
+    class="pt-safe"
+    [style.padding-bottom]="'calc(' + (store.cards().length ? 248 : 104) + 'px + env(safe-area-inset-bottom))'"
+  >
+    <header class="flex items-center justify-between px-4 pb-2 pt-4">
+      <div class="flex flex-col gap-1">
+        <span class="text-md font-bold tracking-[-0.01em]">Card<span class="text-accent-text">Khata</span></span>
+        @if (store.limitLeftPaisa() !== null) {
+        <span class="text-xs font-medium text-muted"
+          >Limit left <span class="amount text-ink">{{ store.limitLeftPaisa() | paisa }}</span></span
+        >
+        }
+      </div>
+      <button
+        class="flex h-11 items-center gap-2 rounded-full border border-solid border-line-strong bg-surface px-4 text-sm font-bold text-ink shadow-pill"
+        (click)="pickCycle()"
+        aria-label="Change billing cycle"
+      >
+        {{ store.cycle() | cycle }}<app-icon name="chevron-down" [size]="16" />
+      </button>
+    </header>
+
+    @if (topGap(); as gap) {
+    <div class="mx-4 mt-2 flex items-center gap-3 rounded-card border border-solid border-alert-line bg-alert-bg p-4">
+      <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-alert-icon-bg text-alert-icon">
+        <app-icon name="alert" />
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-sm font-bold text-alert">PKR {{ gap.gap.amountPaisa | paisa }} unaccounted</span>
+        <span class="text-xs font-medium text-alert-sub"
+          >Between {{ gap.from.txnDate | day }} and {{ gap.to.txnDate | day }}</span
+        >
+      </div>
+      <button
+        class="flex h-11 items-center rounded-full bg-[rgba(185,28,28,0.08)] px-4 text-sm font-bold text-alert"
+        (click)="openReview()"
+      >
+        Review
+      </button>
+    </div>
+    } @else if (sync.reviewMessages().length > 0) {
+    <div class="mx-4 mt-2 flex items-center gap-3 rounded-card border border-solid border-alert-line bg-alert-bg p-4">
+      <div class="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-alert-icon-bg text-alert-icon">
+        <app-icon name="sms" />
+      </div>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-sm font-bold text-alert"
+          >{{ sync.reviewMessages().length | plural: 'message' }} to check</span
+        >
+        <span class="text-xs font-medium text-alert-sub">Bank SMS the app couldn't place</span>
+      </div>
+      <button
+        class="flex h-11 items-center rounded-full bg-[rgba(185,28,28,0.08)] px-4 text-sm font-bold text-alert"
+        (click)="openReview()"
+      >
+        Review
+      </button>
+    </div>
+    }
+
+    <div class="flex items-center justify-between px-4 pb-2 pt-6">
+      <h2 class="text-md font-bold">Cards</h2>
+      <button class="flex h-11 items-center gap-1 text-sm font-bold text-accent-text" (click)="addCard()">
+        <app-icon name="plus" [size]="16" [stroke]="2.5" />Add card
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-2 px-4">
+      @for (s of store.cardSummaries(); track s.card.id) {
+      <button class="surface-card flex w-full flex-col gap-4 p-4 text-left text-ink" (click)="openCard(s.card.id)">
+        <div class="flex w-full items-center gap-3">
+          <app-card-chip [colour]="s.card.colour" [last4]="s.card.last4" />
+          <div class="flex min-w-0 flex-1 flex-col gap-1">
+            <span class="truncate text-sm font-bold">{{ s.card.holderName }}</span>
+            <span class="text-xs font-medium text-muted">
+              @if (s.totals.count + s.totals.foreignCount > 0) { {{ s.totals.count + s.totals.foreignCount | plural:
+              'charge' }} · last {{ s.lastDate | day }} } @else { No charges this cycle }
+            </span>
+          </div>
+          <div class="flex flex-col items-end">
+            <span class="text-xs font-medium text-muted">PKR</span>
+            <span class="amount text-md">{{ s.totals.chargedPaisa | paisa }}</span>
+          </div>
+        </div>
+        <div class="flex w-full items-center gap-3">
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
+            <div
+              class="h-1.5 rounded-full"
+              [style.width]="progress(s.totals.addedCount, s.totals.trackedCount)"
+              [style.background]="bar(s.card.colour)"
+            ></div>
+          </div>
+          @if (!s.card.trackSplitwise) {
+          <span class="whitespace-nowrap text-xs font-medium text-muted">Not tracked</span>
+          } @else if (s.totals.trackedCount > 0 && s.totals.addedCount === 0) {
+          <span class="whitespace-nowrap text-xs font-bold text-pending"
+            >0 of {{ s.totals.trackedCount }} in Splitwise</span
+          >
+          } @else {
+          <span class="whitespace-nowrap text-xs font-medium text-muted"
+            >{{ s.totals.addedCount }} of {{ s.totals.trackedCount }} in Splitwise</span
+          >
+          }
+        </div>
+      </button>
+      } @empty {
+      <div class="surface-card flex flex-col items-start gap-3 p-6">
+        <span class="text-md font-bold">Add your cards</span>
+        <span class="text-sm font-medium text-muted"
+          >Register each BOP card once — holder name and last 4 digits. Charges are filed under the matching card.</span
+        >
+        <button class="btn-primary mt-2" (click)="addCard()"><app-icon name="plus" [stroke]="2.5" />Add card</button>
+      </div>
+      }
+    </div>
+  </div>
+
+  <div slot="fixed" class="bottom-0 left-0 right-0 w-full" style="position: fixed">
+    @if (store.cards().length) {
+    <section
+      aria-label="Cycle totals"
+      class="mx-3 mb-2 flex flex-col gap-3 rounded-card bg-dock p-4 text-white shadow-dock"
+    >
+      <div class="flex items-baseline justify-between">
+        <span class="text-xs font-medium text-dock-muted"
+          >Cycle total · {{ store.cycleTotals().count | plural: 'charge' }}</span
+        >
+        <span class="amount text-md">PKR {{ store.cycleTotals().chargedPaisa | paisa }}</span>
+      </div>
+      <div class="flex h-2 gap-1">
+        @for (s of store.cardSummaries(); track s.card.id) { @if (s.totals.chargedPaisa > 0) {
+        <div class="rounded-full" [style.flex]="s.totals.chargedPaisa" [style.background]="tint(s.card.colour)"></div>
+        } } @if (store.cycleTotals().chargedPaisa === 0) {
+        <div class="flex-1 rounded-full bg-white/10"></div>
+        }
+      </div>
+      <div class="grid gap-2" [style.grid-template-columns]="'repeat(' + store.cards().length + ', minmax(0, 1fr))'">
+        @for (s of store.cardSummaries(); track s.card.id) {
+        <div class="flex min-w-0 flex-col gap-1">
+          <span class="flex items-center gap-2 text-xs font-medium text-dock-muted">
+            <span class="h-2 w-2 rounded-full" [style.background]="tint(s.card.colour)"></span>{{ s.card.last4 }}
+          </span>
+          <span class="amount truncate text-sm">{{ s.totals.chargedPaisa | paisa }}</span>
+        </div>
+        }
+      </div>
+    </section>
+    }
+    <app-tab-bar active="home" />
+  </div>
+</ion-content>

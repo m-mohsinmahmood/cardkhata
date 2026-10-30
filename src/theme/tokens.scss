@@ -1,0 +1,146 @@
+// CardKhata design tokens (PLAN.md "UI design system" + design/mockups).
+// Light values come from 01–06, dark values from 07-home-dark. Tailwind colours
+// in tailwind.config.js read these variables; components never hard-code hex.
+
+:root {
+  // 60 / 30 / 10 split
+  --ck-base: #f4f6fa;
+  --ck-surface: #ffffff;
+  --ck-dock: #0e1a36;
+  --ck-dock-muted: #c7d0e0;
+  --ck-accent: #2563eb;
+  --ck-accent-strong: #1d4ed8;
+  --ck-accent-text: #2563eb;
+  --ck-accent-soft: rgba(37, 99, 235, 0.08);
+
+  --ck-text: #0f172a;
+  --ck-text-muted: #5b6678;
+  --ck-text-subtle: #475467;
+  --ck-divider: #eef1f5;
+  --ck-border: rgba(15, 23, 42, 0.05);
+  --ck-border-strong: rgba(15, 23, 42, 0.08);
+  --ck-track: #edf0f5;
+  --ck-segment: #e7ebf2;
+  --ck-inset: #f7f9fc;
+
+  --ck-nav-bg: rgba(255, 255, 255, 0.92);
+  --ck-nav-border: rgba(15, 23, 42, 0.06);
+
+  --ck-shadow-card: 0 4px 16px rgba(30, 58, 138, 0.06);
+  --ck-shadow-pill: 0 2px 8px rgba(30, 58, 138, 0.08);
+  --ck-shadow-dock: 0 12px 32px rgba(14, 26, 54, 0.28);
+
+  // Splitwise status pills
+  --ck-pending-fg: #92400e;
+  --ck-pending-bg: #fef3c7;
+  --ck-pending-badge: #b45309;
+  --ck-added-fg: #166534;
+  --ck-added-bg: #dcfce7;
+  --ck-added-swipe: #15803d;
+  --ck-personal-fg: #334155;
+  --ck-personal-bg: #e2e8f0;
+
+  // Red is for gaps only
+  --ck-alert-fg: #991b1b;
+  --ck-alert-sub: #991b1b;
+  --ck-alert-bg: #fef2f2;
+  --ck-alert-border: rgba(185, 28, 28, 0.12);
+  --ck-alert-icon: #b91c1c;
+  --ck-alert-icon-bg: #fee2e2;
+  --ck-alert-badge: #b91c1c;
+  --ck-alert-strong: #b91c1c;
+
+  // Category tints
+  --ck-food-fg: #c2410c;
+  --ck-food-bg: #ffedd5;
+  --ck-fuel-fg: #a16207;
+  --ck-fuel-bg: #fef9c3;
+  --ck-pharmacy-fg: #0369a1;
+  --ck-pharmacy-bg: #e0f2fe;
+  --ck-other-fg: #475467;
+  --ck-other-bg: #eef1f6;
+
+  // Card colours: solid face, light tint for the dark dock / dark-mode bars
+  --ck-card-teal: #0f766e;
+  --ck-card-teal-tint: #5eead4;
+  --ck-card-violet: #6d28d9;
+  --ck-card-violet-tint: #c4b5fd;
+  --ck-card-graphite: #334155;
+  --ck-card-graphite-tint: #94a3b8;
+  --ck-card-indigo: #4338ca;
+  --ck-card-indigo-tint: #a5b4fc;
+  --ck-card-ocean: #0369a1;
+  --ck-card-ocean-tint: #7dd3fc;
+  // Progress-bar fill on card tiles (solid colour in light mode)
+  --ck-card-teal-bar: var(--ck-card-teal);
+  --ck-card-violet-bar: var(--ck-card-violet);
+  --ck-card-graphite-bar: var(--ck-card-graphite);
+  --ck-card-indigo-bar: var(--ck-card-indigo);
+  --ck-card-ocean-bar: var(--ck-card-ocean);
+}
+
+@mixin dark-tokens {
+  --ck-base: #0a0f1c;
+  --ck-surface: #121a2b;
+  --ck-dock: #18233d;
+  --ck-dock-muted: #b4bfd1;
+  --ck-accent-text: #7ea6ff;
+  --ck-accent-strong: #a5c1ff;
+  --ck-accent-soft: rgba(126, 166, 255, 0.12);
+
+  --ck-text: #e8edf6;
+  --ck-text-muted: #9aa6ba;
+  --ck-text-subtle: #9aa6ba;
+  --ck-divider: rgba(255, 255, 255, 0.06);
+  --ck-border: rgba(255, 255, 255, 0.06);
+  --ck-border-strong: rgba(255, 255, 255, 0.1);
+  --ck-track: #1e2940;
+  --ck-segment: #18233d;
+  --ck-inset: #18233d;
+
+  --ck-nav-bg: rgba(10, 15, 28, 0.92);
+  --ck-nav-border: rgba(255, 255, 255, 0.06);
+
+  --ck-shadow-card: none;
+  --ck-shadow-pill: none;
+  --ck-shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.4);
+
+  --ck-pending-fg: #fcd34d;
+  --ck-pending-bg: rgba(252, 211, 77, 0.12);
+  --ck-pending-badge: #b45309;
+  --ck-added-fg: #86efac;
+  --ck-added-bg: rgba(134, 239, 172, 0.12);
+  --ck-personal-fg: #cbd5e1;
+  --ck-personal-bg: rgba(203, 213, 225, 0.1);
+
+  --ck-alert-fg: #fecaca;
+  --ck-alert-sub: #fca5a5;
+  --ck-alert-bg: #241016;
+  --ck-alert-border: rgba(248, 113, 113, 0.18);
+  --ck-alert-icon: #fca5a5;
+  --ck-alert-icon-bg: #3a1720;
+  --ck-alert-badge: #dc2626;
+  --ck-alert-strong: #fca5a5;
+
+  --ck-food-fg: #fdba74;
+  --ck-food-bg: rgba(253, 186, 116, 0.12);
+  --ck-fuel-fg: #fde047;
+  --ck-fuel-bg: rgba(253, 224, 71, 0.12);
+  --ck-pharmacy-fg: #7dd3fc;
+  --ck-pharmacy-bg: rgba(125, 211, 252, 0.12);
+  --ck-other-fg: #cbd5e1;
+  --ck-other-bg: rgba(203, 213, 225, 0.1);
+
+  --ck-card-graphite: #475569;
+  --ck-card-teal-bar: #2dd4bf;
+  --ck-card-violet-bar: #a78bfa;
+  --ck-card-graphite-bar: #94a3b8;
+  --ck-card-indigo-bar: #a5b4fc;
+  --ck-card-ocean-bar: #7dd3fc;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    @include dark-tokens;
+  }
+}

@@ -1,0 +1,127 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-32">
+    <header class="flex items-center justify-between px-2 pt-2">
+      <button
+        aria-label="Close"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="close()"
+      >
+        <app-icon name="close" [size]="22" />
+      </button>
+      <h1 class="text-md font-bold">{{ title() }}</h1>
+      <span class="w-11"></span>
+    </header>
+
+    @if (hint()) {
+    <p
+      class="mx-4 mt-2 rounded-2xl border border-solid border-[rgba(37,99,235,0.08)] bg-accent-soft p-4 text-sm font-medium text-accent-strong"
+    >
+      {{ hint() }}
+    </p>
+    }
+
+    <form class="flex flex-col gap-4 px-4 pt-4" (submit)="$event.preventDefault(); save()">
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="field-label pb-2">Card</legend>
+        @if (store.cards().length === 0) {
+        <span class="text-sm font-medium text-muted">Add a card first.</span>
+        }
+        <div role="radiogroup" aria-label="Card" class="flex flex-wrap gap-2">
+          @for (c of store.cards(); track c.id) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="cardId() === c.id"
+            class="flex h-11 items-center gap-2 rounded-full border border-solid px-4 text-sm"
+            [class]="cardId() === c.id ? 'border-accent bg-surface font-bold text-ink shadow-pill' : 'border-line-strong bg-surface font-medium text-subtle'"
+            (click)="cardId.set(c.id)"
+          >
+            <span class="h-2 w-2 rounded-full" [style.background]="colourVar(c.colour)"></span>
+            <span class="amount">{{ c.last4 }}</span>
+            <span class="max-w-[96px] truncate">{{ c.holderName }}</span>
+          </button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="flex flex-col gap-2">
+        <label for="amount" class="field-label">Amount (PKR)</label>
+        <input
+          id="amount"
+          class="field-input amount text-md"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder="0.00"
+          [value]="amountText()"
+          (input)="amountText.set($any($event.target).value)"
+        />
+        <span class="text-xs font-medium text-muted">Use a minus sign for a refund entered by hand.</span>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="merchant" class="field-label">Merchant</label>
+        <input
+          id="merchant"
+          class="field-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Where was it spent"
+          [value]="merchant()"
+          (input)="merchant.set($any($event.target).value)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="date" class="field-label">Date</label>
+        <input
+          id="date"
+          class="field-input"
+          type="date"
+          [value]="txnDate()"
+          (input)="txnDate.set($any($event.target).value)"
+        />
+      </div>
+
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="field-label pb-2">Category</legend>
+        <div role="radiogroup" aria-label="Category" class="flex flex-wrap gap-2">
+          @for (c of categories; track c) {
+          <button
+            type="button"
+            role="radio"
+            [attr.aria-checked]="effectiveCategory() === c"
+            class="h-11 rounded-full border border-solid px-4 text-sm"
+            [class]="effectiveCategory() === c ? 'border-accent bg-surface font-bold text-ink shadow-pill' : 'border-line-strong bg-surface font-medium text-subtle'"
+            (click)="category.set(c)"
+          >
+            {{ categoryNames[c] }}
+          </button>
+          }
+        </div>
+      </fieldset>
+
+      <div class="flex flex-col gap-2">
+        <label for="note" class="field-label">Note</label>
+        <input
+          id="note"
+          class="field-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Optional"
+          [value]="note()"
+          (input)="note.set($any($event.target).value)"
+        />
+      </div>
+    </form>
+  </div>
+
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 w-full"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    <button class="btn-primary" [disabled]="!valid() || saving()" (click)="save()">Save charge</button>
+  </div>
+</ion-content>

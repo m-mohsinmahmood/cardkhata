@@ -1,0 +1,129 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-32">
+    <header class="flex items-center justify-between px-2 pt-2">
+      <button
+        aria-label="Back"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="back()"
+      >
+        <app-icon name="back" [size]="22" />
+      </button>
+      <h1 class="text-md font-bold">Transaction</h1>
+      <button
+        aria-label="More actions"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="more()"
+      >
+        <app-icon name="more" [size]="22" />
+      </button>
+    </header>
+
+    @if (txn(); as t) {
+    <section class="flex flex-col items-center gap-2 px-4 pt-2 text-center">
+      <app-category-icon [category]="t.category" [large]="true" />
+      <div class="flex flex-col gap-1 pt-1">
+        <span class="text-md font-bold">{{ t.merchantDisplay }}</span>
+        <span class="text-xs font-medium text-muted">{{ place() }}</span>
+      </div>
+      <span class="amount text-xl tracking-[-0.02em]">{{ t.currency }} {{ t.amountPaisa | paisa }}</span>
+      <div class="flex gap-2">
+        @if (card(); as c) {
+        <span
+          class="flex h-8 items-center gap-2 rounded-full border border-solid border-line-strong bg-surface px-3 text-xs font-bold"
+        >
+          <span class="h-2 w-2 rounded-full" [style.background]="colourVar(c.colour)"></span>{{ c.holderName }}
+        </span>
+        }
+        <span
+          class="flex h-8 items-center rounded-full border border-solid border-line-strong bg-surface px-3 text-xs font-medium text-subtle"
+        >
+          {{ t.txnDate | day: 'short' }}
+        </span>
+      </div>
+    </section>
+
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-4 p-4">
+      <div class="flex flex-col gap-2">
+        <span class="text-xs font-bold text-muted">Splitwise status</span>
+        <div role="radiogroup" aria-label="Splitwise status" class="grid grid-cols-3 gap-2">
+          @for (s of statuses; track s.value) {
+          <button
+            role="radio"
+            [attr.aria-checked]="t.splitwiseStatus === s.value"
+            class="h-11 rounded-xl border border-solid text-sm"
+            [class]="
+                  t.splitwiseStatus === s.value
+                    ? s.value === 'pending'
+                      ? 'border-[rgba(146,64,14,0.2)] bg-pending-bg font-bold text-pending'
+                      : s.value === 'added'
+                        ? 'border-[rgba(22,101,52,0.2)] bg-added-bg font-bold text-added'
+                        : 'border-[rgba(51,65,85,0.2)] bg-personal-bg font-bold text-personal'
+                    : 'border-line-strong bg-surface font-medium text-subtle'
+                "
+            (click)="setStatus(s.value)"
+          >
+            {{ s.label }}
+          </button>
+          }
+        </div>
+      </div>
+      <div class="flex flex-col gap-2" [class.opacity-50]="t.splitwiseStatus === 'personal'">
+        <div class="flex items-baseline justify-between">
+          <span class="text-xs font-bold text-muted">Owed by card holder</span>
+          <span class="amount text-sm">{{ t.splitwiseStatus === 'personal' ? '0.00' : (t.owedPaisa | paisa) }}</span>
+        </div>
+        <div role="radiogroup" aria-label="Owed amount" class="grid grid-cols-3 gap-1 rounded-xl bg-segment p-1">
+          @for (m of ['full', 'half', 'custom']; track m) {
+          <button
+            role="radio"
+            [attr.aria-checked]="owedMode() === m"
+            [disabled]="t.splitwiseStatus === 'personal'"
+            class="h-11 rounded-lg text-sm"
+            [class]="owedMode() === m ? 'bg-surface font-bold text-ink shadow-pill' : 'font-medium text-subtle'"
+            (click)="setOwed($any(m))"
+          >
+            {{ m === 'full' ? 'Full' : m === 'half' ? 'Half' : 'Custom' }}
+          </button>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="surface-card mx-4 mt-2 overflow-hidden">
+      <button class="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 text-ink" (click)="rename()">
+        <span class="text-sm font-medium text-muted">Merchant name</span>
+        <span class="flex min-w-0 items-center gap-2 text-sm font-bold">
+          <span class="truncate">{{ t.merchantDisplay }}</span>
+          <span class="text-accent-text"><app-icon name="pencil" [size]="16" /></span>
+        </span>
+      </button>
+      @if (t.remainingLimitPaisa !== null) {
+      <div class="flex min-h-[52px] items-center justify-between border-0 border-t border-solid border-divider px-4">
+        <span class="text-sm font-medium text-muted">Limit left after</span>
+        <span class="amount text-sm">{{ t.remainingLimitPaisa | paisa }}</span>
+      </div>
+      }
+      <button
+        class="flex min-h-[52px] w-full items-center justify-between gap-3 border-0 border-t border-solid border-divider px-4 text-ink"
+        (click)="editNote()"
+      >
+        <span class="text-sm font-medium text-muted">Note</span>
+        @if (t.note) {
+        <span class="truncate text-sm font-bold">{{ t.note }}</span>
+        } @else {
+        <span class="text-sm font-bold text-accent-text">Add a note</span>
+        }
+      </button>
+      <button
+        class="flex min-h-[52px] w-full items-center justify-between border-0 border-t border-solid border-divider px-4 text-ink"
+        (click)="showSms()"
+      >
+        <span class="flex items-center gap-2 text-sm font-medium text-muted"
+          ><app-icon name="message" [size]="16" />Original SMS</span
+        >
+        <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+      </button>
+    </section>
+    }
+  </div>
+</ion-content>

@@ -74,3 +74,11 @@ Thumbs.db
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# CardKhata: project-local build toolchain (JDK, Android SDK, Gradle cache)
+/.toolchain
+
+# Signing keys and their passwords — back these up, never commit them
+*.keystore
+*.jks
+/android/keystore.properties

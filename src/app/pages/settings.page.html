@@ -1,0 +1,24 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe" [style.padding-bottom]="'calc(104px + env(safe-area-inset-bottom))'">
+    <header class="flex flex-col gap-1 px-4 pb-2 pt-6">
+      <h1 class="text-xl font-bold tracking-[-0.02em]">Settings</h1>
+    </header>
+
+    <h2 class="section-label">Billing</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <button
+        class="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 text-ink"
+        (click)="editStatementDay()"
+      >
+        <span class="flex items-center gap-3 text-sm font-medium"
+          ><app-icon name="calendar" [size]="18" />Statement day</span
+        >
+        <span class="text-sm font-bold">{{ store.statementDay() }}</span>
+      </button>
+    </section>
+  </div>
+
+  <div slot="fixed" class="bottom-0 left-0 right-0 w-full" style="position: fixed">
+    <app-tab-bar active="settings" />
+  </div>
+</ion-content>
