@@ -140,3 +140,44 @@ ion-item-sliding ion-item {
   font-weight: 700 !important;
   color: var(--ck-accent-text) !important;
 }
+
+.lock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 100000;
+}
+
+/* Settings rows and switches (same look as the Add card toggle, mockup 05). */
+.row {
+  @apply flex min-h-[52px] w-full items-center justify-between gap-3 px-4 text-left text-ink;
+}
+.row:disabled {
+  opacity: 0.5;
+}
+.row-label {
+  @apply flex min-w-0 items-center gap-3 text-sm font-medium;
+}
+.divider {
+  border-top: 1px solid var(--ck-divider);
+}
+.chip {
+  @apply rounded-full px-2 py-0.5 text-xs font-bold;
+}
+.chip-ok {
+  @apply bg-added-bg text-added;
+}
+.chip-bad {
+  @apply bg-alert-icon-bg text-alert;
+}
+.switch {
+  @apply relative h-8 w-[52px] flex-none rounded-full bg-track transition-colors;
+}
+.switch > span {
+  @apply absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all;
+}
+.switch-on {
+  @apply bg-accent;
+}
+.switch-on > span {
+  left: 24px;
+}

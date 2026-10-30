@@ -6,6 +6,10 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import com.getcapacitor.JSArray
 import com.getcapacitor.JSObject
 import com.getcapacitor.PermissionState
@@ -154,6 +158,51 @@ class CardKhataPlugin : Plugin() {
             call.resolve(JSObject().put("opened", true).put("app", launch != null))
         } catch (e: Exception) {
             call.resolve(JSObject().put("opened", false).put("app", false))
+        }
+    }
+
+    private fun authenticators(): Int =
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
+
+    /** True when the phone has a fingerprint or a screen-lock PIN/pattern to check against. */
+    @PluginMethod
+    fun canAuthenticate(call: PluginCall) {
+        val result = BiometricManager.from(context).canAuthenticate(authenticators())
+        call.resolve(JSObject().put("available", result == BiometricManager.BIOMETRIC_SUCCESS))
+    }
+
+    /** App lock: fingerprint, or the phone's PIN / pattern as a fallback. */
+    @PluginMethod
+    fun authenticate(call: PluginCall) {
+        val act = activity as? FragmentActivity
+        if (act == null) {
+            call.reject("No activity to show the prompt", "NO_ACTIVITY")
+            return
+        }
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock CardKhata")
+            .setSubtitle(call.getString("reason") ?: "Your card spending stays private")
+            .setAllowedAuthenticators(authenticators())
+            .build()
+        act.runOnUiThread {
+            val prompt = BiometricPrompt(
+                act,
+                ContextCompat.getMainExecutor(context),
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        call.resolve(JSObject().put("success", true))
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        call.resolve(JSObject().put("success", false).put("error", errString.toString()))
+                    }
+                },
+            )
+            prompt.authenticate(info)
         }
     }
 

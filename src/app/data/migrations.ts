@@ -92,6 +92,23 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  {
+    // Phase 4: "Settle cycle" — what the holder paid for a card's cycle. One row
+    // per card per cycle; its presence locks that cycle's statuses and amounts.
+    version: 2,
+    statements: [
+      `CREATE TABLE settlements (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        card_id INTEGER NOT NULL REFERENCES cards (id) ON DELETE CASCADE,
+        cycle_end TEXT NOT NULL,
+        owed_paisa INTEGER NOT NULL,
+        received_paisa INTEGER NOT NULL,
+        received_on TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        UNIQUE (card_id, cycle_end)
+      )`,
+    ],
+  },
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

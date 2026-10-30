@@ -42,7 +42,15 @@
       </div>
     </section>
 
-    <section class="surface-card mx-4 mt-4 flex flex-col gap-4 p-4">
+    @if (settled(); as st) {
+    <div class="mx-4 mt-4 flex items-center gap-3 rounded-2xl bg-inset p-4" role="note">
+      <span class="text-muted"><app-icon name="lock" [size]="18" /></span>
+      <span class="text-xs font-medium text-muted">
+        Cycle settled {{ st.receivedOn | day }}. Unsettle it from the card's ⋮ menu to change status or owed amount.
+      </span>
+    </div>
+    }
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-4 p-4" [class.opacity-60]="!!settled()">
       <div class="flex flex-col gap-2">
         <span class="text-xs font-bold text-muted">Splitwise status</span>
         <div role="radiogroup" aria-label="Splitwise status" class="grid grid-cols-3 gap-2">
@@ -51,6 +59,7 @@
             role="radio"
             [attr.aria-checked]="t.splitwiseStatus === s.value"
             class="h-11 rounded-xl border border-solid text-sm"
+            [disabled]="!!settled()"
             [class]="
                   t.splitwiseStatus === s.value
                     ? s.value === 'pending'
@@ -77,7 +86,7 @@
           <button
             role="radio"
             [attr.aria-checked]="owedMode() === m"
-            [disabled]="t.splitwiseStatus === 'personal'"
+            [disabled]="t.splitwiseStatus === 'personal' || !!settled()"
             class="h-11 rounded-lg text-sm"
             [class]="owedMode() === m ? 'bg-surface font-bold text-ink shadow-pill' : 'font-medium text-subtle'"
             (click)="setOwed($any(m))"
@@ -96,6 +105,15 @@
           <span class="truncate">{{ t.merchantDisplay }}</span>
           <span class="text-accent-text"><app-icon name="pencil" [size]="16" /></span>
         </span>
+      </button>
+      <button
+        class="flex min-h-[52px] w-full items-center justify-between gap-3 border-0 border-t border-solid border-divider px-4 text-ink"
+        (click)="pickCategory()"
+      >
+        <span class="text-sm font-medium text-muted">Category</span>
+        <span class="flex items-center gap-2 text-sm font-bold"
+          >{{ categoryNames[t.category] }}<span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span
+        ></span>
       </button>
       @if (t.remainingLimitPaisa !== null) {
       <div class="flex min-h-[52px] items-center justify-between border-0 border-t border-solid border-divider px-4">

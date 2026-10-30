@@ -6,6 +6,7 @@ import type {
   GapResolution,
   MerchantAlias,
   ParseStatus,
+  Settlement,
   RawSms,
   ReviewState,
   SmsSource,
@@ -553,6 +554,76 @@ export class Repo {
           category: strOrNull(r['category']) as Category | null,
         }
       : null;
+  }
+
+  /**
+   * Remember a rename (and optionally a category) for a bank merchant text and
+   * apply it to every charge already stored under that text. Future charges
+   * pick it up in the ingest pipeline.
+   */
+  async setAlias(merchantRaw: string, displayName: string, category: Category | null): Promise<number> {
+    return this.db.transaction(async () => {
+      await this.db.run(
+        `INSERT INTO merchant_aliases (merchant_raw, display_name, category) VALUES (?, ?, ?)
+         ON CONFLICT (merchant_raw) DO UPDATE SET display_name = excluded.display_name, category = excluded.category`,
+        [merchantRaw, displayName, category],
+      );
+      const res = await this.db.run(
+        `UPDATE transactions SET merchant_display = ?, category = COALESCE(?, category), updated_at = ?
+         WHERE merchant_raw = ?`,
+        [displayName, category, this.now(), merchantRaw],
+      );
+      return res.changes;
+    });
+  }
+
+  async listAliases(): Promise<MerchantAlias[]> {
+    const rows = await this.db.query<Row>('SELECT * FROM merchant_aliases ORDER BY display_name');
+    return rows.map((r) => ({
+      merchantRaw: str(r['merchant_raw']),
+      displayName: str(r['display_name']),
+      category: strOrNull(r['category']) as Category | null,
+    }));
+  }
+
+  // ---------- settlements ----------
+
+  async getSettlement(cardId: number, cycleEnd: string): Promise<Settlement | null> {
+    const r = await queryOne<Row>(this.db, 'SELECT * FROM settlements WHERE card_id = ? AND cycle_end = ?', [
+      cardId,
+      cycleEnd,
+    ]);
+    return r
+      ? {
+          id: num(r['id']),
+          cardId: num(r['card_id']),
+          cycleEnd: str(r['cycle_end']),
+          owedPaisa: num(r['owed_paisa']),
+          receivedPaisa: num(r['received_paisa']),
+          receivedOn: str(r['received_on']),
+          createdAt: num(r['created_at']),
+        }
+      : null;
+  }
+
+  async settle(
+    cardId: number,
+    cycleEnd: string,
+    owedPaisa: number,
+    receivedPaisa: number,
+    receivedOn: string,
+  ): Promise<void> {
+    await this.db.run(
+      `INSERT INTO settlements (card_id, cycle_end, owed_paisa, received_paisa, received_on, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT (card_id, cycle_end) DO UPDATE SET owed_paisa = excluded.owed_paisa,
+         received_paisa = excluded.received_paisa, received_on = excluded.received_on`,
+      [cardId, cycleEnd, owedPaisa, receivedPaisa, receivedOn, this.now()],
+    );
+  }
+
+  async unsettle(cardId: number, cycleEnd: string): Promise<void> {
+    await this.db.run('DELETE FROM settlements WHERE card_id = ? AND cycle_end = ?', [cardId, cycleEnd]);
   }
 
   // ---------- settings ----------

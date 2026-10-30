@@ -58,7 +58,7 @@ import { PaisaPipe } from './pipes';
     `,
   ],
   template: `
-    <ion-item-sliding #sliding [disabled]="selecting" [class.divider]="!first">
+    <ion-item-sliding #sliding [disabled]="selecting || locked" [class.divider]="!first">
       <ion-item-options side="start" (ionSwipe)="swipe('added', sliding)">
         <ion-item-option class="opt-added" [expandable]="true" (click)="swipe('added', sliding)">
           <span class="flex items-center gap-2"><app-icon name="check" [stroke]="2.5" />Added</span>
@@ -113,6 +113,8 @@ export class TxnRowComponent {
   @Input() first = false;
   @Input() selecting = false;
   @Input() selected = false;
+  /** Settled cycle: no swipe actions. */
+  @Input() locked = false;
   @Output() readonly openTxn = new EventEmitter<Txn>();
   @Output() readonly status = new EventEmitter<SplitwiseStatus>();
   @Output() readonly pick = new EventEmitter<Txn>();

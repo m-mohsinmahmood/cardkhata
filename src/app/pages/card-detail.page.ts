@@ -1,12 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { ActionSheetController, IonContent, NavController } from '@ionic/angular/standalone';
+import { ActionSheetController, AlertController, IonContent, NavController } from '@ionic/angular/standalone';
 
 import { CATEGORY_NAMES } from '../core/models';
-import type { Card, SplitwiseStatus, Txn } from '../core/models';
-import { formatPaisa } from '../core/money';
+import { todayIso } from '../core/dates';
+import type { Card, Settlement, SplitwiseStatus, Txn } from '../core/models';
+import { formatMoney, formatPaisa, tryParseAmountToPaisa } from '../core/money';
+import { settlementDifference } from '../core/statement';
 import { computeTotals } from '../core/totals';
 import { AppStore } from '../services/app-store.service';
+import { StatementService } from '../services/statement.service';
 import { SyncService } from '../services/sync.service';
 import { cardColourVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
@@ -61,6 +64,13 @@ export class CardDetailPage {
   readonly query = signal('');
   readonly searching = signal(false);
   readonly fmt = formatPaisa;
+  readonly settlement = signal<Settlement | null>(null);
+  readonly settlementDiff = computed(() => {
+    const st = this.settlement();
+    return st ? settlementDifference(st) : 0;
+  });
+  private readonly statements = inject(StatementService);
+  private readonly alerts = inject(AlertController);
   readonly selecting = signal(false);
   readonly selected = signal<ReadonlySet<number>>(new Set());
   readonly emptyText = computed(() =>
@@ -106,6 +116,7 @@ export class CardDetailPage {
     ]);
     this.card.set(card);
     this.txns.set(txns);
+    this.settlement.set(await repo.getSettlement(this.cardId, cycle.end));
   }
 
   count(status: SplitwiseStatus | 'all'): number {
@@ -129,6 +140,10 @@ export class CardDetailPage {
       header: this.card()?.holderName,
       buttons: [
         { text: 'Search merchants', handler: () => this.searching.set(true) },
+        this.settlement()
+          ? { text: 'Unsettle this cycle', handler: () => void this.unsettle() }
+          : { text: 'Settle this cycle', handler: () => void this.settle() },
+        { text: 'Share cycle statement', handler: () => void this.share() },
         { text: 'Edit card', handler: () => void this.nav.navigateForward(`/card-edit/${this.cardId}`) },
         { text: 'Cancel', role: 'cancel' },
       ],
@@ -164,6 +179,63 @@ export class CardDetailPage {
   endSelect(): void {
     this.selecting.set(false);
     this.selected.set(new Set());
+  }
+
+  async share(): Promise<void> {
+    const msg = await this.statements.share(this.cardId, this.store.cycle());
+    if (msg) {
+      await this.sync.toast(msg);
+    }
+  }
+
+  /** Record what the holder paid for this cycle; the cycle then locks. */
+  async settle(): Promise<void> {
+    const owed = this.totals().owedPaisa;
+    const alert = await this.alerts.create({
+      header: 'Settle this cycle',
+      message: `Owed by ${this.card()?.holderName}: ${formatMoney(owed)}. How much did you receive?`,
+      inputs: [
+        {
+          name: 'amount',
+          type: 'text',
+          value: formatPaisa(owed),
+          attributes: { inputmode: 'decimal' },
+          placeholder: 'Amount received',
+        },
+        { name: 'date', type: 'date', value: todayIso() },
+      ],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Settle',
+          handler: (data: { amount: string; date: string }) => {
+            const received = tryParseAmountToPaisa(data.amount);
+            if (received === null || received < 0 || !data.date) {
+              return false;
+            }
+            void this.saveSettlement(owed, received, data.date);
+            return true;
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async saveSettlement(owed: number, received: number, date: string): Promise<void> {
+    await this.store.repo.settle(this.cardId, this.store.cycle().end, owed, received, date);
+    const diff = received - owed;
+    await this.sync.toast(
+      diff === 0
+        ? 'Settled — matches what was owed'
+        : `Settled — ${diff > 0 ? 'over' : 'short'} by ${formatMoney(Math.abs(diff))}`,
+    );
+    await this.store.refresh();
+  }
+
+  async unsettle(): Promise<void> {
+    await this.store.repo.unsettle(this.cardId, this.store.cycle().end);
+    await this.store.refresh();
   }
 
   add(): void {

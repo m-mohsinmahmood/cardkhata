@@ -15,5 +15,6 @@ ext {
     cordovaAndroidVersion = '10.1.1'
     kotlin_version = '1.9.25'
     workVersion = '2.9.1'
+    biometricVersion = '1.1.0'
     orgJsonVersion = '20240303'
 }

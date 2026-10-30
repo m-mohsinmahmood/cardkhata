@@ -9,9 +9,10 @@ import {
 } from '@ionic/angular/standalone';
 
 import { CATEGORY_NAMES } from '../core/models';
-import type { Card, RawSms, SplitwiseStatus, Txn } from '../core/models';
+import type { Card, Category, RawSms, Settlement, SplitwiseStatus, Txn } from '../core/models';
 import { formatPaisa, halfOf, tryParseAmountToPaisa } from '../core/money';
 import { AppStore } from '../services/app-store.service';
+import { StatementService } from '../services/statement.service';
 import { SyncService } from '../services/sync.service';
 import { CategoryIconComponent, cardColourVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
@@ -39,6 +40,8 @@ export class TxnDetailPage {
   readonly txn = signal<Txn | null>(null);
   readonly card = signal<Card | null>(null);
   readonly raw = signal<RawSms | null>(null);
+  readonly settled = signal<Settlement | null>(null);
+  private readonly statements = inject(StatementService);
   readonly statuses: { value: SplitwiseStatus; label: string }[] = [
     { value: 'pending', label: 'Pending' },
     { value: 'added', label: 'Added' },
@@ -80,6 +83,7 @@ export class TxnDetailPage {
     this.txn.set(t);
     this.card.set(t ? await repo.getCard(t.cardId) : null);
     this.raw.set(t?.rawSmsId ? await this.sync.rawSms(t.rawSmsId) : null);
+    this.settled.set(t ? await this.statements.settlementFor(t) : null);
   }
 
   back(): void {
@@ -96,7 +100,7 @@ export class TxnDetailPage {
 
   async setOwed(mode: OwedMode): Promise<void> {
     const t = this.txn();
-    if (!t) {
+    if (!t || this.settled()) {
       return;
     }
     if (mode === 'full' || mode === 'half') {
@@ -133,7 +137,7 @@ export class TxnDetailPage {
     }
     const alert = await this.alerts.create({
       header: 'Merchant name',
-      message: t.origin === 'sms' ? `Bank text: ${t.merchantRaw}` : undefined,
+      message: `Every charge at “${t.merchantRaw}” — past and future — will show this name.`,
       inputs: [{ name: 'name', type: 'text', value: t.merchantDisplay }],
       buttons: [
         { text: 'Cancel', role: 'cancel' },
@@ -144,13 +148,37 @@ export class TxnDetailPage {
             if (!name) {
               return false;
             }
-            void this.sync.renameMerchant(t, name);
+            void this.sync.renameMerchant(t, name).then((n) => {
+              if (n > 1) {
+                void this.sync.toast(`Renamed ${n} charges`);
+              }
+            });
             return true;
           },
         },
       ],
     });
     await alert.present();
+  }
+
+  async pickCategory(): Promise<void> {
+    const t = this.txn();
+    if (!t) {
+      return;
+    }
+    const categories: Category[] = ['food', 'fuel', 'pharmacy', 'fee', 'other'];
+    const sheet = await this.sheets.create({
+      header: `Category for every “${t.merchantDisplay}” charge`,
+      buttons: [
+        ...categories.map((c) => ({
+          text: this.categoryNames[c],
+          cssClass: c === t.category ? 'ck-sheet-selected' : undefined,
+          handler: () => void this.sync.setCategory(t, c),
+        })),
+        { text: 'Cancel', role: 'cancel' },
+      ],
+    });
+    await sheet.present();
   }
 
   async editNote(): Promise<void> {

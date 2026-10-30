@@ -12,12 +12,13 @@ import { newTxnCount, runCapture } from '../core/capture';
 import { formatDayMonth } from '../core/dates';
 import { findChainGaps } from '../core/gap-check';
 import { reprocessUnknownCards } from '../core/ingest';
-import type { Gap, GapResolution, RawSms, SplitwiseStatus, Txn } from '../core/models';
+import type { Category, Gap, GapResolution, RawSms, SplitwiseStatus, Txn } from '../core/models';
 import { formatPaisa } from '../core/money';
 import { DEFAULT_BANK_KEYWORD } from '../core/parser';
 import { CardKhata } from '../native/cardkhata-plugin';
 import { AppStore, SETTING } from './app-store.service';
 import { DB_NAME } from './database.service';
+import { StatementService } from './statement.service';
 
 export interface GapView {
   gap: Gap;
@@ -50,6 +51,7 @@ export class SyncService {
     private readonly nav: NavController,
     private readonly toasts: ToastController,
     private readonly alerts: AlertController,
+    private readonly statements: StatementService,
   ) {
     void App.addListener('resume', () => void this.askAddedToSplitwise());
   }
@@ -189,8 +191,18 @@ export class SyncService {
     return this.store.repo.getRawSms(id);
   }
 
-  async setStatus(ids: readonly number[], status: SplitwiseStatus): Promise<void> {
+  async setStatus(requested: readonly number[], status: SplitwiseStatus): Promise<void> {
     const repo = this.store.repo;
+    // A settled cycle is locked (PLAN.md "Settle cycle").
+    const locked = await this.statements.lockedIds(requested);
+    const ids = requested.filter((id) => !locked.has(id));
+    if (locked.size > 0) {
+      await this.toast('That cycle is settled — unsettle it on the card to change statuses');
+    }
+    if (ids.length === 0) {
+      await this.store.refresh();
+      return;
+    }
     const cycle = this.store.cycle();
     const touched = await Promise.all(ids.map((id) => repo.getTxn(id)));
     const cardIds = [
@@ -267,9 +279,19 @@ export class SyncService {
     await alert.present();
   }
 
-  /** Rename the merchant shown for this charge. */
-  async renameMerchant(txn: Txn, displayName: string): Promise<void> {
-    await this.store.repo.updateTxn(txn.id, { merchantDisplay: displayName });
+  /**
+   * Rename a merchant. The name is remembered for its bank text, so every
+   * existing and future charge there shows it too (PLAN.md "Merchant aliases").
+   */
+  async renameMerchant(txn: Txn, displayName: string, category: Category | null = null): Promise<number> {
+    const alias = await this.store.repo.getAlias(txn.merchantRaw);
+    const changed = await this.store.repo.setAlias(txn.merchantRaw, displayName, category ?? alias?.category ?? null);
+    await this.store.refresh();
+    return changed;
+  }
+
+  async setCategory(txn: Txn, category: Category): Promise<void> {
+    await this.store.repo.setAlias(txn.merchantRaw, txn.merchantDisplay, category);
     await this.store.refresh();
   }
 
@@ -297,7 +319,7 @@ export class SyncService {
     await this.refreshDerived();
   }
 
-  private async toast(message: string): Promise<void> {
+  async toast(message: string): Promise<void> {
     const t = await this.toasts.create({ message, duration: 2500, position: 'top' });
     await t.present();
   }

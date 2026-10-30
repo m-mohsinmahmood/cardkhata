@@ -42,6 +42,9 @@ export interface CardKhataPlugin {
   requestBatteryExemption(): Promise<void>;
   /** Launch the Splitwise app (or splitwise.com if it isn't installed); `opened` is false if nothing could open. */
   openSplitwise(): Promise<{ opened: boolean }>;
+  canAuthenticate(): Promise<{ available: boolean }>;
+  /** Fingerprint, or the phone's PIN / pattern. Resolves (never rejects) with success false on cancel. */
+  authenticate(options: { reason?: string }): Promise<{ success: boolean; error?: string }>;
   addListener(event: 'smsCaptured', fn: (e: { queueSize: number }) => void): Promise<PluginListenerHandle>;
 }
 
@@ -106,6 +109,14 @@ export class CardKhataWeb extends WebPlugin implements CardKhataPlugin {
 
   async openSplitwise(): Promise<{ opened: boolean }> {
     return { opened: false };
+  }
+
+  async canAuthenticate(): Promise<{ available: boolean }> {
+    return { available: false };
+  }
+
+  async authenticate(): Promise<{ success: boolean; error?: string }> {
+    return { success: true };
   }
 }
 

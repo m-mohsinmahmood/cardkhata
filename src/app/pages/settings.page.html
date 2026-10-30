@@ -6,16 +6,143 @@
 
     <h2 class="section-label">Billing</h2>
     <section class="surface-card mx-4 overflow-hidden">
-      <button
-        class="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 text-ink"
-        (click)="editStatementDay()"
-      >
-        <span class="flex items-center gap-3 text-sm font-medium"
-          ><app-icon name="calendar" [size]="18" />Statement day</span
-        >
+      <button class="row" (click)="editStatementDay()">
+        <span class="row-label"><app-icon name="calendar" [size]="18" />Statement day</span>
         <span class="text-sm font-bold">{{ store.statementDay() }}</span>
       </button>
     </section>
+
+    <h2 class="section-label">Bank SMS</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <button class="row" (click)="editKeyword()">
+        <span class="row-label"><app-icon name="sms" [size]="18" />Keyword</span>
+        <span class="max-w-[50%] truncate text-sm font-bold">{{ keyword() }}</span>
+      </button>
+      <button class="row divider" [disabled]="busy() || sync.syncing()" (click)="rescan()">
+        <span class="row-label"><app-icon name="refresh" [size]="18" />Rescan whole inbox</span>
+        <span class="text-sm font-bold text-accent-text">{{ sync.syncing() ? 'Reading…' : 'Run' }}</span>
+      </button>
+    </section>
+
+    <h2 class="section-label">Permissions health check</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      @if (status(); as s) {
+      <div class="row">
+        <span class="row-label"><app-icon name="sms" [size]="18" />Read SMS</span>
+        <span class="chip" [class]="s.sms === 'granted' ? 'chip-ok' : 'chip-bad'"
+          >{{ s.sms === 'granted' ? 'Allowed' : 'Off' }}</span
+        >
+      </div>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="bell" [size]="18" />Notifications</span>
+        <span class="chip" [class]="s.notifications === 'granted' ? 'chip-ok' : 'chip-bad'"
+          >{{ s.notifications === 'granted' ? 'Allowed' : 'Off' }}</span
+        >
+      </div>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="battery" [size]="18" />Battery exemption</span>
+        <span class="chip" [class]="s.batteryExempt ? 'chip-ok' : 'chip-bad'"
+          >{{ s.batteryExempt ? 'Exempt' : 'Optimised' }}</span
+        >
+      </div>
+      @if (s.sms !== 'granted' || s.notifications !== 'granted' || !s.batteryExempt) {
+      <div class="divider p-4">
+        <button class="btn-tinted" (click)="fixPermissions()">Fix in setup</button>
+      </div>
+      } }
+    </section>
+
+    <h2 class="section-label">Splitwise reminder</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <div class="row">
+        <span class="row-label"><app-icon name="bell" [size]="18" />Weekly list of pending charges</span>
+        <button
+          role="switch"
+          aria-label="Weekly reminder"
+          class="switch"
+          [attr.aria-checked]="remindersOn()"
+          [class.switch-on]="remindersOn()"
+          (click)="toggleReminders()"
+        >
+          <span></span>
+        </button>
+      </div>
+      @if (remindersOn()) {
+      <button class="row divider" (click)="pickReminderDay()">
+        <span class="row-label">Day</span>
+        <span class="text-sm font-bold">{{ weekdays[reminderWeekday() - 1] }}</span>
+      </button>
+      <button class="row divider" (click)="pickReminderHour()">
+        <span class="row-label">Time</span>
+        <span class="text-sm font-bold">{{ hourLabel(reminderHour()) }}</span>
+      </button>
+      }
+    </section>
+
+    @if (native) {
+    <h2 class="section-label">Security</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <div class="row">
+        <span class="row-label"><app-icon name="lock" [size]="18" />App lock (fingerprint / PIN)</span>
+        <button
+          role="switch"
+          aria-label="App lock"
+          class="switch"
+          [attr.aria-checked]="lock.enabled()"
+          [class.switch-on]="lock.enabled()"
+          (click)="toggleLock()"
+        >
+          <span></span>
+        </button>
+      </div>
+    </section>
+    }
+
+    <h2 class="section-label">Backup</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <button class="row" [disabled]="busy()" (click)="exportNow()">
+        <span class="row-label"><app-icon name="download" [size]="18" />Export &amp; share now</span>
+        <span class="text-xs font-medium text-muted">{{ lastBackup() ? 'Last ' + lastBackup() : 'Never' }}</span>
+      </button>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="shield" [size]="18" />Weekly automatic backup</span>
+        <button
+          role="switch"
+          aria-label="Weekly automatic backup"
+          class="switch"
+          [attr.aria-checked]="autoBackup()"
+          [class.switch-on]="autoBackup()"
+          (click)="toggleAutoBackup()"
+        >
+          <span></span>
+        </button>
+      </div>
+      <label class="row divider cursor-pointer">
+        <span class="row-label"><app-icon name="upload" [size]="18" />Restore from a backup file</span>
+        <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+        <input type="file" accept="application/json,.json" class="hidden" (change)="restoreFile($event)" />
+      </label>
+    </section>
+    <p class="px-4 pt-2 text-xs font-medium text-muted">
+      Backups are JSON (everything) + CSV (transactions), saved to Documents/CardKhata. Share them to Google Drive to
+      keep a copy off the phone.
+    </p>
+
+    @if (aliases().length) {
+    <h2 class="section-label">Merchant names</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      @for (a of aliases(); track a.merchantRaw; let first = $first) {
+      <div class="row" [class.divider]="!first">
+        <span class="min-w-0 truncate font-mono text-xs font-medium text-muted">{{ a.merchantRaw }}</span>
+        <span class="truncate text-sm font-bold">{{ a.displayName }}</span>
+      </div>
+      }
+    </section>
+    }
+
+    <p class="px-4 pb-4 pt-6 text-center text-xs font-medium text-muted">
+      CardKhata · offline · only BOP card SMS are read · last 4 digits only
+    </p>
   </div>
 
   <div slot="fixed" class="bottom-0 left-0 right-0 w-full" style="position: fixed">

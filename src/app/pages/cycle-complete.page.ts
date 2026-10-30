@@ -6,6 +6,8 @@ import { IonContent, NavController } from '@ionic/angular/standalone';
 import type { Card, Txn } from '../core/models';
 import { computeTotals } from '../core/totals';
 import { AppStore } from '../services/app-store.service';
+import { StatementService } from '../services/statement.service';
+import { SyncService } from '../services/sync.service';
 import { IconComponent } from '../ui/icon.component';
 import { DayPipe, PaisaPipe } from '../ui/pipes';
 
@@ -20,6 +22,8 @@ import { DayPipe, PaisaPipe } from '../ui/pipes';
 export class CycleCompletePage implements OnInit {
   readonly store = inject(AppStore);
   private readonly nav = inject(NavController);
+  private readonly statements = inject(StatementService);
+  private readonly sync = inject(SyncService);
   private readonly cardId = Number(inject(ActivatedRoute).snapshot.paramMap.get('cardId'));
 
   readonly card = signal<Card | null>(null);
@@ -36,7 +40,10 @@ export class CycleCompletePage implements OnInit {
     void this.nav.navigateRoot('/home');
   }
 
-  share(): void {
-    void this.nav.navigateForward(`/card/${this.cardId}`, { queryParams: { share: 1 } });
+  async share(): Promise<void> {
+    const msg = await this.statements.share(this.cardId, this.store.cycle());
+    if (msg) {
+      await this.sync.toast(msg);
+    }
   }
 }

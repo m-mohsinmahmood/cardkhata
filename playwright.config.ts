@@ -33,6 +33,7 @@ export default defineConfig({
     command: 'npm start -- --port 4317',
     url: baseURL,
     reuseExistingServer: false,
-    timeout: 120_000,
+    // Generous: a busy Mac can take minutes to compile the dev server.
+    timeout: 300_000,
   },
 });

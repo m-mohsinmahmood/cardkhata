@@ -1,5 +1,5 @@
 <ion-content [fullscreen]="true">
-  <div class="pt-safe" [style.padding-bottom]="'calc(104px + env(safe-area-inset-bottom))'">
+  <div class="pt-safe" [style.padding-bottom]="'calc(176px + env(safe-area-inset-bottom))'">
     <header class="flex items-center justify-between px-2 pt-2">
       <button
         aria-label="Back to home"
@@ -60,6 +60,22 @@
         <app-icon name="close" />
       </button>
     </div>
+    } @if (settlement(); as st) {
+    <div
+      class="mx-4 mt-4 flex items-center gap-3 rounded-2xl border border-solid border-line bg-surface p-4"
+      role="note"
+    >
+      <span class="text-muted"><app-icon name="lock" [size]="18" /></span>
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <span class="text-sm font-bold"
+          >Settled {{ st.receivedOn | day }} · received {{ st.receivedPaisa | paisa }}</span
+        >
+        <span class="text-xs font-medium" [class]="settlementDiff() === 0 ? 'text-added' : 'text-alert-strong'">
+          {{ settlementDiff() === 0 ? 'Matches what was owed' : (settlementDiff() > 0 ? 'Over by ' : 'Short by ') +
+          fmt(settlementDiff() < 0 ? -settlementDiff() : settlementDiff()) }}
+        </span>
+      </div>
+    </div>
     }
 
     <div role="tablist" aria-label="Filter" class="mx-4 mt-4 grid grid-cols-3 gap-1 rounded-full bg-segment p-1">
@@ -85,6 +101,7 @@
         [first]="first"
         [subtitle]="subtitle(t, fmt)"
         [selecting]="selecting()"
+        [locked]="!!settlement()"
         [selected]="selected().has(t.id)"
         (openTxn)="open($event)"
         (status)="setStatus([t.id], $event)"
@@ -119,7 +136,7 @@
       </div>
     </div>
     } @else {
-    <div class="flex justify-end px-4 pb-4" [style.padding-bottom]="'calc(16px + env(safe-area-inset-bottom))'">
+    <div class="flex justify-end px-4 pb-3">
       <button
         aria-label="Add a charge to this card"
         class="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-fab"
@@ -127,6 +144,12 @@
       >
         <app-icon name="plus" [size]="24" [stroke]="2.5" />
       </button>
+    </div>
+    <div
+      class="bottom-bar border-0 border-t border-solid border-line"
+      [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+    >
+      <button class="btn-tinted" (click)="share()"><app-icon name="share" />Share cycle statement</button>
     </div>
     }
   </div>
