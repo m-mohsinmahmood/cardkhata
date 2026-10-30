@@ -16,7 +16,7 @@ in the phone checklist at the end.
 | `12ea0cf` | 1 · Foundation | SQLite schema + migrations, cards, manual charges, Home (mockup 01), Card detail (02), Transaction (03), Add card (05), Pending, design tokens (light + dark) |
 | `fa68fd0` | 2 · SMS capture | Parser (all six fixtures exact), de-dupe, Kotlin SMS plugin (receiver → queue → notification, inbox scan with multipart join, daily WorkManager scan), onboarding with the restricted-settings unlock |
 | `0e8a902` | 3 · Never miss + Splitwise | Remaining-limit gap check, Review inbox (04), alert strip, swipe Added/Personal, long-press multi-select, Copy & open Splitwise, All-set screen (06), weekly reminder |
-| *(this commit)* | 4 · Safety and sharing | Merchant aliases + categories, settle cycle (locks it), share statement, JSON+CSV backup / restore, weekly auto-backup, fingerprint/PIN app lock, full Settings with permissions health check |
+| `4a4af5b` | 4 · Safety and sharing | Merchant aliases + categories, settle cycle (locks it), share statement, JSON+CSV backup / restore, weekly auto-backup, fingerprint/PIN app lock, full Settings with permissions health check |
 
 ### Test and build results (last run)
 
