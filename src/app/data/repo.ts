@@ -626,6 +626,20 @@ export class Repo {
     await this.db.run('DELETE FROM settlements WHERE card_id = ? AND cycle_end = ?', [cardId, cycleEnd]);
   }
 
+  /**
+   * "Clear all": delete every transaction, gap, settlement and stored bank SMS.
+   * Cards, merchant names and settings stay. Returns how many transactions went.
+   */
+  async clearActivity(): Promise<number> {
+    return this.db.transaction(async () => {
+      const r = await queryOne<Row>(this.db, 'SELECT COUNT(*) AS n FROM transactions');
+      for (const table of ['gaps', 'settlements', 'transactions', 'raw_sms']) {
+        await this.db.run(`DELETE FROM ${table}`);
+      }
+      return num(r?.['n'] ?? 0);
+    });
+  }
+
   // ---------- settings ----------
 
   async getSetting(key: string): Promise<string | null> {

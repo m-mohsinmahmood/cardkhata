@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import type { OnDestroy, OnInit } from '@angular/core';
 import { App } from '@capacitor/app';
 import type { PluginListenerHandle } from '@capacitor/core';
+import { ActivatedRoute } from '@angular/router';
 import { IonContent, NavController } from '@ionic/angular/standalone';
 
 import { CardKhata } from '../native/cardkhata-plugin';
@@ -26,6 +27,8 @@ export class OnboardingPage implements OnInit, OnDestroy {
   readonly store = inject(AppStore);
   private readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
+  /** Opened from Settings → "Fix in setup": finish returns there, no re-import. */
+  readonly fixing = inject(ActivatedRoute).snapshot.queryParamMap.get('fix') === '1';
 
   readonly status = signal<NativeStatus | null>(null);
   /** The system dialog refused (restricted settings) — show the unlock steps. */
@@ -81,8 +84,14 @@ export class OnboardingPage implements OnInit, OnDestroy {
   async finish(): Promise<void> {
     this.finishing.set(true);
     try {
+      if (this.fixing) {
+        await this.nav.navigateRoot('/settings', { animated: false, replaceUrl: true });
+        await this.sync.syncNow('resume');
+        return;
+      }
       await this.store.repo.setSetting(SETTING.onboarded, '1');
-      await this.nav.navigateRoot('/home', { animated: false });
+      // replaceUrl: the setup screen must not stay in history behind Home.
+      await this.nav.navigateRoot('/home', { animated: false, replaceUrl: true });
       // First launch: the whole inbox, so past cycles come in too.
       await this.sync.syncNow('first');
     } finally {

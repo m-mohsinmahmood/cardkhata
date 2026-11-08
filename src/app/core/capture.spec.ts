@@ -2,6 +2,7 @@ import type { Repo } from '../data/repo';
 import { addFixtureCards, fixtureMessages, openTestRepo } from '../data/testing';
 import type { CapturedMessage, CaptureSource } from './capture';
 import { LAST_SCAN_SETTING, newTxnCount, runCapture, SCAN_OVERLAP_MS, scanSince } from './capture';
+import { findChainGaps } from './gap-check';
 
 /** A phone with an inbox and a native queue. */
 class FakePhone implements CaptureSource {
@@ -85,5 +86,49 @@ describe('capture (queue drain + inbox scan)', () => {
     expect(res.scan).toBeNull();
     expect(phone.sinceCalls).toEqual([]);
     expect(res.queue.newTxnIds.length).toBe(1);
+  });
+
+  describe('"Record charges from" cut-off and Clear all', () => {
+    const cutoff = Date.UTC(2026, 9, 27, 0, 0); // 27 Oct: after the 25 Oct charges, before the 29 Oct ones
+
+    it('a rescan of the whole inbox imports only messages received from the cut-off', async () => {
+      phone.inbox = asCaptured('scan');
+      const res = await runCapture(repo, phone, { scan: true, recordFrom: cutoff });
+      expect(phone.sinceCalls).toEqual([cutoff]); // the inbox isn't even read before the cut-off
+      expect(newTxnCount(res)).toBe(2); // the two 29 Oct charges
+      expect((await repo.listTxns()).every((t) => t.txnDate === '2026-10-29')).toBeTrue();
+    });
+
+    it('also drops older messages waiting in the native queue, and still acks them', async () => {
+      phone.queue = asCaptured('live');
+      const res = await runCapture(repo, phone, { scan: false, recordFrom: cutoff });
+      expect(res.queue.newTxnIds.length).toBe(2);
+      expect(phone.queue).toEqual([]);
+    });
+
+    it('scanSince never goes before the cut-off, but keeps the 48 h overlap after it', () => {
+      expect(scanSince(null, cutoff)).toBe(cutoff);
+      expect(scanSince(cutoff + 10 * SCAN_OVERLAP_MS, cutoff)).toBe(cutoff + 9 * SCAN_OVERLAP_MS);
+    });
+
+    it('Clear all removes activity but keeps cards, merchant names and settings', async () => {
+      phone.inbox = asCaptured('scan');
+      await runCapture(repo, phone, { scan: true });
+      await repo.setAlias('ARAMCO', 'Aramco Fuel', 'fuel');
+      await repo.setSetting('statement_day', '22');
+      await repo.syncGaps(findChainGaps(await repo.listChain()));
+      expect(await repo.clearActivity()).toBe(6);
+      expect(await repo.listTxns()).toEqual([]);
+      expect(await repo.listGaps()).toEqual([]);
+      expect(await repo.countRaw()).toBe(0);
+      expect((await repo.listCards()).length).toBe(3);
+      expect((await repo.listAliases()).length).toBe(1);
+      expect(await repo.getSetting('statement_day')).toBe('22');
+      // After clearing, a rescan with the cut-off at "today" brings none of the old charges back.
+      await repo.setSetting(LAST_SCAN_SETTING, '0');
+      const again = await runCapture(repo, phone, { scan: true, recordFrom: Date.UTC(2026, 10, 8) });
+      expect(newTxnCount(again)).toBe(0);
+      expect(await repo.listTxns()).toEqual([]);
+    });
   });
 });

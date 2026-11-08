@@ -2,7 +2,8 @@ import { Component, inject } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { IonApp, IonRouterOutlet, NavController } from '@ionic/angular/standalone';
+import { Router } from '@angular/router';
+import { IonApp, IonRouterOutlet, NavController, Platform } from '@ionic/angular/standalone';
 
 import { CardKhata } from './native/cardkhata-plugin';
 import { IconComponent } from './ui/icon.component';
@@ -32,6 +33,8 @@ export class AppComponent implements OnInit {
   private readonly nav = inject(NavController);
   private readonly backup = inject(BackupService);
   readonly lock = inject(LockService);
+  private readonly platform = inject(Platform);
+  private readonly router = inject(Router);
 
   constructor() {
     // Ionic hides the page from screen readers while an alert / sheet / modal is
@@ -43,6 +46,33 @@ export class AppComponent implements OnInit {
     }
   }
 
+  /**
+   * Android back button. Without a listener, Capacitor walks the WebView's
+   * browser history — which led back to the setup screen. With one, Ionic
+   * handles it: overlays close, detail screens pop. What reaches this lowest-
+   * priority handler on a top-level screen: tabs go to Home, Home leaves the
+   * app (kept in the background, like other apps).
+   */
+  private handleBackButton(): void {
+    void App.addListener('backButton', () => undefined);
+    // While locked, back never reveals what's behind the lock screen.
+    this.platform.backButton.subscribeWithPriority(1000, (next) => {
+      if (this.lock.locked()) {
+        void App.minimizeApp();
+      } else {
+        next();
+      }
+    });
+    this.platform.backButton.subscribeWithPriority(-1, () => {
+      const path = this.router.url.split('?')[0];
+      if (['/pending', '/review', '/settings'].includes(path)) {
+        void this.nav.navigateRoot('/home', { animated: false });
+      } else if (path === '/home' || path === '/onboarding' || path === '/') {
+        void App.minimizeApp();
+      }
+    });
+  }
+
   async ngOnInit(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {
       void this.sync.syncNow('start');
@@ -50,6 +80,7 @@ export class AppComponent implements OnInit {
     }
     await this.lock.init();
     await this.sync.configureNative();
+    this.handleBackButton();
 
     // Safety net 2: catch up on every return to the foreground.
     void App.addListener('resume', () => void this.sync.syncNow('resume'));
@@ -59,7 +90,7 @@ export class AppComponent implements OnInit {
     void App.addListener('appUrlOpen', ({ url }) => void this.sync.openDeepLink(url));
 
     if ((await this.store.repo.getSetting(SETTING.onboarded)) !== '1') {
-      await this.nav.navigateRoot('/onboarding', { animated: false });
+      await this.nav.navigateRoot('/onboarding', { animated: false, replaceUrl: true });
       return;
     }
     await this.sync.syncNow('start');

@@ -60,6 +60,27 @@ export class SyncService {
     return (await this.store.repo.getSetting(SETTING.bankKeyword)) || DEFAULT_BANK_KEYWORD;
   }
 
+  /** "Record charges from" cut-off in ms (0 = the whole inbox). */
+  async recordFrom(): Promise<number> {
+    return Number((await this.store.repo.getSetting(SETTING.recordFrom)) ?? 0) || 0;
+  }
+
+  async setRecordFrom(ms: number): Promise<void> {
+    await this.store.repo.setSetting(SETTING.recordFrom, String(ms));
+  }
+
+  /**
+   * Start fresh: delete all transactions, gaps, settlements and stored SMS,
+   * keep cards / merchant names / settings, and record only charges received
+   * from `fromMs` on — so a later inbox rescan can't bring the old ones back.
+   */
+  async clearAll(fromMs: number): Promise<number> {
+    await this.setRecordFrom(fromMs);
+    const removed = await this.store.repo.clearActivity();
+    await this.refreshDerived();
+    return removed;
+  }
+
   /** Push the settings the native receiver and workers need. */
   async configureNative(): Promise<void> {
     if (!Capacitor.isNativePlatform()) {
@@ -92,6 +113,7 @@ export class SyncService {
         const result = await runCapture(this.store.repo, CardKhata, {
           scan: reason !== 'live',
           keyword: await this.keyword(),
+          recordFrom: await this.recordFrom(),
         });
         this.lastResult.set(result);
         this.lastError.set(null);

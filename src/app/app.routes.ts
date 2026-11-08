@@ -1,4 +1,23 @@
-import type { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import type { CanActivateFn, Routes } from '@angular/router';
+
+import { AppStore, SETTING } from './services/app-store.service';
+
+/**
+ * Setup runs once. After that it only opens from Settings → "Fix in setup"
+ * (`?fix=1`); any other way there (an old history entry, a stray link) goes Home.
+ */
+const setupOnce: CanActivateFn = async (route) => {
+  if (route.queryParamMap.get('fix') === '1') {
+    return true;
+  }
+  // inject() only works before the first await.
+  const store = inject(AppStore);
+  const router = inject(Router);
+  const done = (await store.repo.getSetting(SETTING.onboarded)) === '1';
+  return done ? router.parseUrl('/home') : true;
+};
 
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
@@ -14,6 +33,10 @@ export const routes: Routes = [
     path: 'cycle-complete/:cardId',
     loadComponent: () => import('./pages/cycle-complete.page').then((m) => m.CycleCompletePage),
   },
-  { path: 'onboarding', loadComponent: () => import('./pages/onboarding.page').then((m) => m.OnboardingPage) },
+  {
+    path: 'onboarding',
+    canActivate: [setupOnce],
+    loadComponent: () => import('./pages/onboarding.page').then((m) => m.OnboardingPage),
+  },
   { path: '**', redirectTo: 'home' },
 ];

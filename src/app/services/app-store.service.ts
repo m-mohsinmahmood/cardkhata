@@ -25,6 +25,8 @@ export const SETTING = {
   appLock: 'app_lock',
   lastBackupAt: 'last_backup_at',
   autoBackup: 'auto_backup',
+  /** "Record charges from" cut-off (ms); SMS received earlier are never imported. */
+  recordFrom: 'record_from',
 } as const;
 
 /**

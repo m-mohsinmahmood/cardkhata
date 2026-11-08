@@ -19,10 +19,26 @@
         <span class="max-w-[50%] truncate text-sm font-bold">{{ keyword() }}</span>
       </button>
       <button class="row divider" [disabled]="busy() || sync.syncing()" (click)="rescan()">
-        <span class="row-label"><app-icon name="refresh" [size]="18" />Rescan whole inbox</span>
+        <span class="row-label"><app-icon name="refresh" [size]="18" />Rescan inbox</span>
         <span class="text-sm font-bold text-accent-text">{{ sync.syncing() ? 'Reading…' : 'Run' }}</span>
       </button>
     </section>
+
+    <h2 class="section-label">Data</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <button class="row" (click)="editRecordFrom()">
+        <span class="row-label"><app-icon name="calendar" [size]="18" />Record charges from</span>
+        <span class="text-sm font-bold">{{ recordFromLabel(recordFrom()) }}</span>
+      </button>
+      <button class="row divider" [disabled]="busy()" (click)="clearAll()">
+        <span class="row-label text-alert-strong"><app-icon name="trash" [size]="18" />Clear all transactions</span>
+        <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+      </button>
+    </section>
+    <p class="px-4 pt-2 text-xs font-medium text-muted">
+      Rescans only read SMS from the "Record charges from" day on. Clearing keeps your cards, merchant names and
+      settings.
+    </p>
 
     <h2 class="section-label">Permissions health check</h2>
     <section class="surface-card mx-4 overflow-hidden">

@@ -86,6 +86,16 @@ export class BackupService {
     return `Backup saved to ${saved.place}`;
   }
 
+  /** Save a backup without opening the share sheet (e.g. before "Clear all"). */
+  async saveSnapshot(): Promise<string | null> {
+    if (!Capacitor.isNativePlatform()) {
+      return null;
+    }
+    const saved = await this.writeAll(await this.files());
+    await this.markDone();
+    return saved.place;
+  }
+
   /** Weekly automatic export, run on app open (PLAN.md "No backup" row). */
   async autoBackupIfDue(now = Date.now()): Promise<boolean> {
     const repo = this.store.repo;

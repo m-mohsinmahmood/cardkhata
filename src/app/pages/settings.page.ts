@@ -17,6 +17,20 @@ import { SyncService } from '../services/sync.service';
 import { IconComponent } from '../ui/icon.component';
 import { TabBarComponent } from '../ui/tab-bar.component';
 
+/** 'YYYY-MM-DD' of a Date in the phone's time zone. */
+function localIso(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Local midnight of 'YYYY-MM-DD' in ms, or null for an invalid date. */
+function startOfLocalDay(iso: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) {
+    return null;
+  }
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+}
+
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 @Component({
@@ -46,6 +60,8 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly lastBackup = signal<string | null>(null);
   readonly aliases = signal<MerchantAlias[]>([]);
   readonly busy = signal(false);
+  /** "Record charges from" cut-off (ms, 0 = whole inbox). */
+  readonly recordFrom = signal(0);
 
   private resumeHandle: PluginListenerHandle | null = null;
 
@@ -73,6 +89,7 @@ export class SettingsPage implements OnInit, OnDestroy {
       last ? new Date(last).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null,
     );
     this.aliases.set(await repo.listAliases());
+    this.recordFrom.set(await this.sync.recordFrom());
     this.status.set(await CardKhata.status());
   }
 
@@ -137,8 +154,89 @@ export class SettingsPage implements OnInit, OnDestroy {
     }
   }
 
+  recordFromLabel(ms: number): string {
+    return ms > 0
+      ? new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'Whole inbox';
+  }
+
+  async editRecordFrom(): Promise<void> {
+    const current = this.recordFrom() > 0 ? new Date(this.recordFrom()) : new Date();
+    const alert = await this.alerts.create({
+      header: 'Record charges from',
+      message: 'Bank SMS received before this day are never imported, even by a rescan.',
+      inputs: [{ name: 'date', type: 'date', value: localIso(current) }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Whole inbox', handler: () => void this.saveRecordFrom(0) },
+        {
+          text: 'Save',
+          handler: (data: { date: string }) => {
+            const ms = startOfLocalDay(data.date);
+            if (ms === null) {
+              return false;
+            }
+            void this.saveRecordFrom(ms);
+            return true;
+          },
+        },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async saveRecordFrom(ms: number): Promise<void> {
+    await this.sync.setRecordFrom(ms);
+    await this.load();
+    await this.sync.toast(
+      ms > 0
+        ? `Recording charges from ${this.recordFromLabel(ms)}`
+        : 'Recording the whole inbox — run "Rescan inbox" to bring older charges in',
+    );
+  }
+
+  /** Delete every transaction and start recording from today (cards and settings stay). */
+  async clearAll(): Promise<void> {
+    const today = startOfLocalDay(localIso(new Date()))!;
+    const alert = await this.alerts.create({
+      header: 'Clear all transactions?',
+      message:
+        `Every transaction, gap, settlement and stored bank SMS will be deleted. Your cards, merchant names and ` +
+        `settings stay. From now on only charges received from ${this.recordFromLabel(today)} are recorded.` +
+        (this.native ? ' A backup is saved first.' : ''),
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        { text: 'Clear all', role: 'destructive', handler: () => void this.doClearAll(today) },
+      ],
+    });
+    await alert.present();
+  }
+
+  private async doClearAll(fromMs: number): Promise<void> {
+    this.busy.set(true);
+    try {
+      let place: string | null = null;
+      try {
+        place = await this.backup.saveSnapshot();
+      } catch (e) {
+        // Never delete data without the safety copy the dialog promised.
+        await this.sync.toast(
+          `Not cleared: the backup failed (${e instanceof Error ? e.message : String(e)}). Try Export first.`,
+        );
+        return;
+      }
+      const removed = await this.sync.clearAll(fromMs);
+      await this.load();
+      await this.sync.toast(
+        `Cleared ${removed} transaction${removed === 1 ? '' : 's'}` + (place ? ` · backup in ${place}` : ''),
+      );
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   fixPermissions(): void {
-    void this.nav.navigateForward('/onboarding');
+    void this.nav.navigateForward('/onboarding', { queryParams: { fix: 1 } });
   }
 
   // ---------- reminders ----------
