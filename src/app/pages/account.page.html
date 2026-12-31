@@ -116,15 +116,15 @@
     style="position: fixed"
     [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
   >
-    @if (!codeSent()) {
-    <button class="btn-primary" [disabled]="!emailValid() || busy()" (click)="sendCode()">
-      {{ busy() ? 'Sending…' : 'Send code' }}
+    <!-- One button for both steps, so it can fold into a spinner and back (button to progress). -->
+    <button
+      class="btn-primary"
+      [appProgress]="progress()"
+      [disabled]="(codeSent() ? !codeValid() : !emailValid()) || progress() !== 'idle'"
+      (click)="codeSent() ? verify() : sendCode()"
+    >
+      {{ codeSent() ? 'Sign in' : 'Send code' }}
     </button>
-    } @else {
-    <button class="btn-primary" [disabled]="!codeValid() || busy()" (click)="verify()">
-      {{ busy() ? 'Signing in…' : 'Sign in' }}
-    </button>
-    }
   </div>
   }
 </ion-content>

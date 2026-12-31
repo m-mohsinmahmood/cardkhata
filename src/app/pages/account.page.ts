@@ -3,6 +3,8 @@ import { AlertController, IonContent, NavController } from '@ionic/angular/stand
 
 import { CloudService } from '../services/cloud.service';
 import { IconComponent } from '../ui/icon.component';
+import { ProgressButtonComponent } from '../ui/progress-button.component';
+import type { ProgressState } from '../ui/progress-button.component';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -10,7 +12,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [IonContent, IconComponent],
+  imports: [IonContent, IconComponent, ProgressButtonComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'account.page.html',
 })
@@ -24,6 +26,8 @@ export class AccountPage {
   /** The code was sent to `email`; waiting for it to be typed in. */
   readonly codeSent = signal(false);
   readonly busy = signal(false);
+  /** The bottom button: folds into a spinner while busy, a check on success, shakes on error. */
+  readonly progress = signal<ProgressState>('idle');
   readonly formError = signal<string | null>(null);
 
   readonly emailValid = computed(() => EMAIL_RE.test(this.email().trim()));
@@ -103,13 +107,22 @@ export class AccountPage {
 
   private async attempt(fn: () => Promise<void>): Promise<void> {
     this.busy.set(true);
+    this.progress.set('busy');
     this.formError.set(null);
     try {
       await fn();
+      this.settle('done', 900);
     } catch (e) {
       this.formError.set(e instanceof Error ? e.message : String(e));
+      this.settle('error', 400);
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Show the result briefly, then open the button back up. */
+  private settle(state: ProgressState, ms: number): void {
+    this.progress.set(state);
+    setTimeout(() => this.progress.set('idle'), ms);
   }
 }
