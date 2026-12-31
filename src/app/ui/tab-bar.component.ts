@@ -3,6 +3,7 @@ import { NavController } from '@ionic/angular/standalone';
 
 import { AppStore } from '../services/app-store.service';
 import { IconComponent } from './icon.component';
+import { MagneticDirective } from './magnetic.directive';
 
 export type Tab = 'home' | 'pending' | 'review' | 'settings';
 
@@ -10,7 +11,7 @@ export type Tab = 'home' | 'pending' | 'review' | 'settings';
 @Component({
   selector: 'app-tab-bar',
   standalone: true,
-  imports: [IconComponent],
+  imports: [IconComponent, MagneticDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -66,6 +67,7 @@ export type Tab = 'home' | 'pending' | 'review' | 'settings';
         Pending
       </button>
       <button
+        appMagnetic
         aria-label="Add a transaction"
         class="-mt-6 flex h-14 w-14 items-center justify-center justify-self-center rounded-full bg-accent text-white shadow-fab"
         (click)="add()"

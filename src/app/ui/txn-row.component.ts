@@ -1,15 +1,28 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  NgZone,
+  Output,
+  ViewChild,
+  inject,
+} from '@angular/core';
+import type { AfterViewInit, OnDestroy } from '@angular/core';
 import { IonItem, IonItemOption, IonItemOptions, IonItemSliding } from '@ionic/angular/standalone';
 
 import type { SplitwiseStatus, Txn } from '../core/models';
 import { CategoryIconComponent, StatusPillComponent } from './bits';
 import { IconComponent } from './icon.component';
 import { LongPressDirective } from './long-press.directive';
+import { EASE_SPRING, reducedMotion, tiltFor } from './motion';
 import { PaisaPipe } from './pipes';
 
 /**
  * One transaction row (mockup 02). Swipe right = Added, swipe left = Personal;
- * long-press starts multi-select.
+ * long-press starts multi-select. While swiped, the row leans with the speed
+ * of the finger (velocity tilt) and springs upright when it stops.
  */
 @Component({
   selector: 'app-txn-row',
@@ -73,7 +86,7 @@ import { PaisaPipe } from './pipes';
         appLongPress
         (longPress)="longPress.emit()"
       >
-        <div class="flex w-full items-center gap-3 p-4 text-ink">
+        <div #content class="flex w-full items-center gap-3 p-4 text-ink">
           @if (selecting) {
             <div
               class="flex h-10 w-10 flex-none items-center justify-center rounded-xl border-2 border-solid"
@@ -107,7 +120,7 @@ import { PaisaPipe } from './pipes';
     </ion-item-sliding>
   `,
 })
-export class TxnRowComponent {
+export class TxnRowComponent implements AfterViewInit, OnDestroy {
   @Input({ required: true }) txn!: Txn;
   @Input() subtitle = '';
   @Input() first = false;
@@ -119,6 +132,50 @@ export class TxnRowComponent {
   @Output() readonly status = new EventEmitter<SplitwiseStatus>();
   @Output() readonly pick = new EventEmitter<Txn>();
   @Output() readonly longPress = new EventEmitter<void>();
+
+  @ViewChild('sliding', { read: ElementRef }) private slidingEl?: ElementRef<HTMLElement>;
+  @ViewChild('content') private content?: ElementRef<HTMLElement>;
+  private readonly zone = inject(NgZone);
+  private last: { amount: number; t: number } | null = null;
+  private settle: ReturnType<typeof setTimeout> | null = null;
+  private readonly onDrag = (e: Event): void => this.tilt((e as CustomEvent<{ amount: number }>).detail.amount);
+
+  ngAfterViewInit(): void {
+    if (reducedMotion()) {
+      return;
+    }
+    // Outside Angular: ionDrag fires every frame of a swipe.
+    this.zone.runOutsideAngular(() => this.slidingEl?.nativeElement.addEventListener('ionDrag', this.onDrag));
+  }
+
+  ngOnDestroy(): void {
+    this.slidingEl?.nativeElement.removeEventListener('ionDrag', this.onDrag);
+    if (this.settle) {
+      clearTimeout(this.settle);
+    }
+  }
+
+  /** `amount` is how far Ionic has slid the row open (positive = moved left). */
+  private tilt(amount: number): void {
+    const el = this.content?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const now = performance.now();
+    const prev = this.last && now - this.last.t < 120 ? this.last : null;
+    this.last = { amount, t: now };
+    const velocity = prev ? -(amount - prev.amount) / Math.max(now - prev.t, 1) : 0;
+    el.style.transition = 'transform 90ms linear';
+    el.style.transform = `rotate(${tiltFor(velocity)}deg)`;
+    if (this.settle) {
+      clearTimeout(this.settle);
+    }
+    this.settle = setTimeout(() => {
+      el.style.transition = `transform 520ms ${EASE_SPRING}`;
+      el.style.transform = '';
+      this.last = null;
+    }, 90);
+  }
 
   tap(): void {
     if (this.selecting) {
