@@ -13,8 +13,9 @@
     "eslint": "ng lint --max-warnings 0",
     "prettier": "prettier \"**/*.{ts,html}\"",
     "typecheck:e2e": "tsc -p tsconfig.e2e.json",
-    "test": "npm run test:unit && npm run test:e2e",
+    "test": "npm run test:unit && npm run test:db && npm run test:e2e",
     "test:unit": "ng test --no-watch --browsers=ChromeHeadless",
+    "test:db": "node --test supabase/tests/",
     "test:unit:watch": "ng test --watch",
     "test:e2e": "playwright test"
   },
@@ -59,6 +60,7 @@
     "@angular/language-service": "^17.3.12",
     "@angular/platform-browser-dynamic": "^17.3.12",
     "@capacitor/cli": "^7.6.10",
+    "@electric-sql/pglite": "0.6.4",
     "@ionic/angular-toolkit": "^11.0.1",
     "@ionic/prettier-config": "^4.0.0",
     "@playwright/test": "^1.64.1",
