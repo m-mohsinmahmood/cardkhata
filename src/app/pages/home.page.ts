@@ -1,17 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import {
-  ActionSheetController,
-  IonContent,
-  IonRefresher,
-  IonRefresherContent,
-  NavController,
-} from '@ionic/angular/standalone';
+import { IonContent, IonRefresher, IonRefresherContent, NavController } from '@ionic/angular/standalone';
 
 import { cycleLabel } from '../core/billing-cycle';
 import { AppStore } from '../services/app-store.service';
 import { SyncService } from '../services/sync.service';
 import { CardChipComponent, cardBarVar, cardTintVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
+import { MenuService } from '../ui/menu.service';
 import { CyclePipe, DayPipe, PaisaPipe, PluralPipe } from '../ui/pipes';
 import { TabBarComponent } from '../ui/tab-bar.component';
 
@@ -37,7 +32,7 @@ export class HomePage {
   readonly store = inject(AppStore);
   readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
-  private readonly sheets = inject(ActionSheetController);
+  private readonly menus = inject(MenuService);
 
   readonly tint = cardTintVar;
   readonly bar = cardBarVar;
@@ -49,19 +44,16 @@ export class HomePage {
     await (ev.target as HTMLIonRefresherElement).complete();
   }
 
-  async pickCycle(): Promise<void> {
-    const sheet = await this.sheets.create({
-      header: 'Billing cycle',
-      buttons: [
-        ...this.store.cycles().map((c) => ({
-          text: cycleLabel(c),
-          cssClass: c.end === this.store.cycle().end ? 'ck-sheet-selected' : undefined,
-          handler: () => this.store.selectCycle(c),
-        })),
-        { text: 'Cancel', role: 'cancel' },
-      ],
+  async pickCycle(trigger: HTMLElement): Promise<void> {
+    await this.menus.open(trigger, {
+      label: 'Billing cycle',
+      showTitle: true,
+      items: this.store.cycles().map((c) => ({
+        text: cycleLabel(c),
+        checked: c.end === this.store.cycle().end,
+        handler: () => this.store.selectCycle(c),
+      })),
     });
-    await sheet.present();
   }
 
   openCard(id: number): void {

@@ -16,6 +16,8 @@ import { StatementService } from '../services/statement.service';
 import { SyncService } from '../services/sync.service';
 import { CategoryIconComponent, cardColourVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
+import { MenuService } from '../ui/menu.service';
+import type { MenuItem } from '../ui/menu.service';
 import { DayPipe, PaisaPipe } from '../ui/pipes';
 import { SmsSheetComponent } from '../ui/sms-sheet.component';
 
@@ -35,6 +37,7 @@ export class TxnDetailPage {
   private readonly alerts = inject(AlertController);
   private readonly sheets = inject(ActionSheetController);
   private readonly modals = inject(ModalController);
+  private readonly menus = inject(MenuService);
   private readonly txnId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   readonly txn = signal<Txn | null>(null);
@@ -216,19 +219,20 @@ export class TxnDetailPage {
     await this.sync.copyAndOpenSplitwise(t);
   }
 
-  async more(): Promise<void> {
+  async more(trigger: HTMLElement): Promise<void> {
     const t = this.txn();
     if (!t) {
       return;
     }
-    const buttons = [];
+    const items: MenuItem[] = [];
     if (t.origin === 'manual') {
-      buttons.push({ text: 'Edit charge', handler: () => void this.nav.navigateForward(`/txn-edit/${t.id}`) });
-      buttons.push({ text: 'Delete charge', role: 'destructive', handler: () => void this.remove(t) });
+      items.push({ text: 'Edit charge', handler: () => void this.nav.navigateForward(`/txn-edit/${t.id}`) });
+      items.push({ text: 'Delete charge', destructive: true, handler: () => void this.remove(t) });
+    } else {
+      items.push({ text: 'Show bank SMS', handler: () => void this.showSms() });
     }
-    buttons.push({ text: 'Cancel', role: 'cancel' });
-    const sheet = await this.sheets.create({ header: t.merchantDisplay, buttons });
-    await sheet.present();
+    items.push({ text: 'Copy & open Splitwise', handler: () => void this.copyToSplitwise(t) });
+    await this.menus.open(trigger, { label: `${t.merchantDisplay} actions`, items });
   }
 
   private async remove(t: Txn): Promise<void> {

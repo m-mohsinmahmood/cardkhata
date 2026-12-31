@@ -10,9 +10,12 @@
       </button>
       <h1 class="text-md font-bold">Transaction</h1>
       <button
+        #moreBtn
         aria-label="More actions"
+        aria-haspopup="menu"
+        aria-expanded="false"
         class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
-        (click)="more()"
+        (click)="more(moreBtn)"
       >
         <app-icon name="more" [size]="22" />
       </button>

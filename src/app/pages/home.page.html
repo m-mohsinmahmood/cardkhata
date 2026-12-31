@@ -17,9 +17,12 @@
         }
       </div>
       <button
+        #cycleBtn
         class="flex h-11 items-center gap-2 rounded-full border border-solid border-line-strong bg-surface px-4 text-sm font-bold text-ink shadow-pill"
-        (click)="pickCycle()"
+        (click)="pickCycle(cycleBtn)"
         aria-label="Change billing cycle"
+        aria-haspopup="menu"
+        aria-expanded="false"
       >
         {{ store.cycle() | cycle }}<app-icon name="chevron-down" [size]="16" />
       </button>
