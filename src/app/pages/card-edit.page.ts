@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import type { OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { AlertController, IonContent, NavController, ToastController } from '@ionic/angular/standalone';
+import { IonContent, NavController, ToastController } from '@ionic/angular/standalone';
 
 import { CARD_COLOUR_NAMES, CARD_COLOURS } from '../core/models';
 import type { Bank, Card, CardAccount, CardColour, CardType } from '../core/models';
@@ -9,12 +9,15 @@ import { isValidLast4 } from '../data/repo';
 import { AppStore } from '../services/app-store.service';
 import { SyncService } from '../services/sync.service';
 import { cardColourVar } from '../ui/bits';
+import { HoldConfirmComponent } from '../ui/hold-confirm.component';
 import { IconComponent } from '../ui/icon.component';
+import { SegmentedComponent } from '../ui/segmented.component';
+import type { SegmentOption } from '../ui/segmented.component';
 
 @Component({
   selector: 'app-card-edit',
   standalone: true,
-  imports: [IonContent, IconComponent],
+  imports: [IonContent, IconComponent, SegmentedComponent, HoldConfirmComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'card-edit.page.html',
 })
@@ -22,7 +25,6 @@ export class CardEditPage implements OnInit {
   private readonly store = inject(AppStore);
   private readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
-  private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly route = inject(ActivatedRoute);
 
@@ -39,6 +41,10 @@ export class CardEditPage implements OnInit {
   readonly accounts = signal<CardAccount[]>([]);
   readonly bankId = signal('bop');
   readonly cardType = signal<CardType>('credit');
+  readonly cardTypes: readonly SegmentOption[] = [
+    { value: 'credit', label: 'Credit' },
+    { value: 'debit', label: 'Debit' },
+  ];
   /** Join the existing account of this bank and type (a supplementary card, one limit). */
   readonly shareLimit = signal(true);
   private originalAccountId: number | null = null;
@@ -150,31 +156,23 @@ export class CardEditPage implements OnInit {
     if (!id) {
       return;
     }
-    const alert = await this.alerts.create({
-      header: 'Delete card?',
-      message: `Card ending ${this.last4()} will be removed.`,
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        {
-          text: 'Delete',
-          role: 'destructive',
-          handler: async () => {
-            try {
-              await this.store.repo.deleteCard(id);
-              await this.store.repo.pruneEmptyCardAccounts();
-              await this.store.refresh();
-              void this.nav.navigateRoot('/home');
-            } catch (e) {
-              const toast = await this.toasts.create({
-                message: e instanceof Error ? e.message : String(e),
-                duration: 3000,
-              });
-              await toast.present();
-            }
-          },
-        },
-      ],
-    });
-    await alert.present();
+    try {
+      await this.store.repo.deleteCard(id);
+      await this.store.repo.pruneEmptyCardAccounts();
+      await this.store.refresh();
+      void this.nav.navigateRoot('/home');
+    } catch (e) {
+      await this.toast(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  /** A short tap on "Hold to delete card". */
+  async holdHint(): Promise<void> {
+    await this.toast('Press and hold to delete this card');
+  }
+
+  private async toast(message: string): Promise<void> {
+    const toast = await this.toasts.create({ message, duration: 3000 });
+    await toast.present();
   }
 }

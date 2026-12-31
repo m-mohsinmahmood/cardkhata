@@ -87,20 +87,14 @@
       </fieldset>
       <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
         <legend class="field-label pb-2">Type</legend>
-        <div role="radiogroup" aria-label="Card type" class="grid grid-cols-2 gap-1 rounded-xl bg-segment p-1">
-          @for (t of ['credit', 'debit']; track t) {
-          <button
-            type="button"
-            role="radio"
-            class="h-11 rounded-lg text-sm"
-            [attr.aria-checked]="cardType() === t"
-            [class]="cardType() === t ? 'bg-surface font-bold text-ink shadow-pill' : 'font-medium text-subtle'"
-            (click)="cardType.set($any(t))"
-          >
-            {{ t === 'credit' ? 'Credit' : 'Debit' }}
-          </button>
-          }
-        </div>
+        <app-segmented
+          label="Card type"
+          kind="radio"
+          shape="box"
+          [options]="cardTypes"
+          [value]="cardType()"
+          (valueChange)="cardType.set($any($event))"
+        />
       </fieldset>
       @if (sharedAccount()) {
       <div class="flex items-center gap-4 rounded-2xl border border-solid border-line bg-surface p-4">
@@ -114,15 +108,12 @@
           type="button"
           role="switch"
           aria-labelledby="share-label"
-          class="relative h-8 w-[52px] flex-none rounded-full transition-colors"
+          class="switch"
           [attr.aria-checked]="shareLimit()"
-          [class]="shareLimit() ? 'bg-accent' : 'bg-track'"
+          [class.switch-on]="shareLimit()"
           (click)="shareLimit.set(!shareLimit())"
         >
-          <span
-            class="absolute top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all"
-            [style.left]="shareLimit() ? '24px' : '4px'"
-          ></span>
+          <span></span>
         </button>
       </div>
       }
@@ -152,21 +143,28 @@
           type="button"
           role="switch"
           aria-labelledby="track-label"
-          class="relative h-8 w-[52px] flex-none rounded-full transition-colors"
+          class="switch"
           [attr.aria-checked]="trackSplitwise()"
-          [class]="trackSplitwise() ? 'bg-accent' : 'bg-track'"
+          [class.switch-on]="trackSplitwise()"
           (click)="trackSplitwise.set(!trackSplitwise())"
         >
-          <span
-            class="absolute top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all"
-            [style.left]="trackSplitwise() ? '24px' : '4px'"
-          ></span>
+          <span></span>
         </button>
       </div>
       @if (editId()) {
-      <button type="button" class="btn-secondary w-full text-alert-strong" (click)="remove()">
-        <app-icon name="trash" [size]="18" />&nbsp;Delete card
+      <button
+        type="button"
+        appHoldConfirm
+        class="btn-secondary w-full gap-2 text-alert-strong"
+        aria-describedby="delete-hint"
+        (confirmed)="remove()"
+        (hint)="holdHint()"
+      >
+        <app-icon name="trash" [size]="18" />Hold to delete card
       </button>
+      <span id="delete-hint" class="-mt-2 text-center text-xs font-medium text-muted"
+        >Press and hold. Card ending {{ last4() }} will be removed.</span
+      >
       }
     </form>
   </div>
