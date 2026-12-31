@@ -22,10 +22,17 @@ test('Clear all deletes old transactions and only charges from today are recorde
 
   await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByRole('button', { name: /Record charges from/ })).toContainText('Whole inbox');
-  await page.getByRole('button', { name: /Clear all transactions/ }).click();
-  await page.locator('ion-alert').getByRole('button', { name: 'Clear all' }).click();
+  const clear = page.getByRole('button', { name: /Clear all transactions/ });
+  // A tap only explains; nothing is deleted.
+  await clear.click();
+  await expect(page.getByText('Press and hold to clear all transactions')).toBeVisible();
+  await expect(page.getByText(/Cleared \d+ transaction/)).toHaveCount(0);
+  // Hold to confirm.
+  await clear.click({ delay: 1800 });
   await expect(page.getByText('Cleared 6 transactions')).toBeVisible();
-  const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  // "Today" on the phone (the tests pin its clock), not on this computer.
+  const now = await page.evaluate(() => Date.now());
+  const today = new Date(now).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   await expect(page.getByRole('button', { name: /Record charges from/ })).toContainText(today);
 
   // A whole-inbox rescan must not bring the old charges back.
@@ -37,8 +44,7 @@ test('Clear all deletes old transactions and only charges from today are recorde
   await expect(page.getByText('Card 7855')).toBeVisible(); // cards are kept
 
   // A charge that arrives today is recorded.
-  const now = Date.now();
-  const body = `Dear Customer, your BOP Credit Card ending 7855  has been charged for PKR 450.00  on ${ddmmyyyy(new Date())}  at CHAYE KHANA            LAHORE         PK .Remaining Limit: 240,000.00`;
+  const body = `Dear Customer, your BOP Credit Card ending 7855  has been charged for PKR 450.00  on ${ddmmyyyy(new Date(now))}  at CHAYE KHANA            LAHORE         PK .Remaining Limit: 240,000.00`;
   await page.evaluate(
     (queued) => localStorage.setItem('cardkhata-dev-queue', JSON.stringify(queued)),
     [{ key: `t:${now}:1`, androidId: null, address: 'BOP', body, sentAt: now, receivedAt: now, source: 'live' }],

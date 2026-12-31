@@ -1,10 +1,18 @@
 import type { Page } from '@playwright/test';
 
 /**
+ * The fixtures are October 2026 SMS. Tests run with the phone's clock on this
+ * day, so the default billing cycle (23 Oct – 22 Nov) contains them whatever
+ * the real date is. Time still moves forward from here.
+ */
+export const TEST_NOW = new Date('2026-11-08T10:00:00+05:00');
+
+/**
  * Start from an empty browser database. `inbox` is the fake SMS inbox the web
  * plugin serves; it must exist before the first sync, as on a real phone.
  */
 export async function freshApp(page: Page, inbox: unknown[] = []): Promise<void> {
+  await page.clock.install({ time: TEST_NOW });
   await page.goto('/');
   await page.evaluate((json) => {
     localStorage.clear();

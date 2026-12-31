@@ -31,7 +31,7 @@ test('rename once → remembered; settle cycle → locked; share statement', asy
 
   // Settle the cycle: received 18,000.00 of 18,074.42 owed → short by 74.42, cycle locked.
   await page.getByRole('button', { name: 'Card options' }).click();
-  await page.getByRole('button', { name: 'Settle this cycle' }).click();
+  await page.getByRole('menuitem', { name: 'Settle this cycle' }).click();
   await alertInput(page, 0, '18,000.00');
   await alertInput(page, 1, '2026-11-25');
   await page.locator('ion-alert').getByRole('button', { name: 'Settle' }).click();
@@ -61,7 +61,7 @@ test('rename once → remembered; settle cycle → locked; share statement', asy
 
   // Unsettle unlocks again.
   await page.getByRole('button', { name: 'Card options' }).click();
-  await page.getByRole('button', { name: 'Unsettle this cycle' }).click();
+  await page.getByRole('menuitem', { name: 'Unsettle this cycle' }).click();
   await expect(page.getByText(/Settled 25 Nov/)).toHaveCount(0);
 
   // The alias shows in Settings.

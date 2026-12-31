@@ -73,7 +73,7 @@ test('Add card files a card under a bank and type; cards of one bank can share a
   // Reopen: the card remembers its bank and type.
   await page.getByRole('button', { name: /^2222 Me/ }).click();
   await page.getByRole('button', { name: 'Card options' }).click();
-  await page.getByRole('button', { name: 'Edit card' }).click();
+  await page.getByRole('menuitem', { name: 'Edit card' }).click();
   await expect(page.getByRole('radio', { name: 'HBL' })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByRole('radio', { name: 'Debit' })).toHaveAttribute('aria-checked', 'true');
 });
