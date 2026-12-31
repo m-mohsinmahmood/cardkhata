@@ -205,6 +205,25 @@ describe('sync rules', () => {
     await insert();
   });
 
+  test("soft_delete marks your own rows deleted and can't touch anyone else's", async () => {
+    const acc = 'aaaaaaaa-0000-4000-8000-0000000000aa';
+    await as(A, () =>
+      db.query(`insert into card_accounts (id, user_id, bank_id, type, updated_at) values ($1, $2, 'ubl', 'debit', 100)`, [acc, A]),
+    );
+    await as(B, () => db.query(`select soft_delete('card_accounts', $1::uuid[], $2::bigint[])`, [[acc], [200]]));
+    assert.equal((await rows('select deleted_at from card_accounts where id = $1', [acc]))[0].deleted_at, null);
+    // An older delete than the stored edit is ignored (last write wins).
+    await as(A, () => db.query(`select soft_delete('card_accounts', $1::uuid[], $2::bigint[])`, [[acc], [50]]));
+    assert.equal((await rows('select deleted_at from card_accounts where id = $1', [acc]))[0].deleted_at, null);
+    await as(A, () => db.query(`select soft_delete('card_accounts', $1::uuid[], $2::bigint[])`, [[acc], [300]]));
+    assert.equal(Number((await rows('select deleted_at from card_accounts where id = $1', [acc]))[0].deleted_at), 300);
+    await assert.rejects(
+      as(A, () => db.query(`select soft_delete('users', $1::uuid[], $2::bigint[])`, [[A], [1]])),
+      /not a synced table/,
+    );
+    await assert.rejects(as(null, () => db.query(`select soft_delete('cards', '{}', '{}')`)), /permission denied/);
+  });
+
   test('money columns are integers (bigint), never floats', async () => {
     const cols = await rows(
       `select table_name, column_name, data_type from information_schema.columns

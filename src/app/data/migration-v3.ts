@@ -10,8 +10,8 @@ import type { Migration } from './migrations';
 // * sync_outbox: what still has to reach the server. Triggers fill it on every
 //   insert, update and delete, so no v1 write path needs to know about sync.
 //   While a pull is being applied (sync_meta.applying = 1) they stay quiet.
-// * cloud_session: the signed-in account. Its own table, so it never ends up in
-//   a backup file (backups copy `settings`).
+// * cloud_session and sync_state: the signed-in account and sync cursors. Their
+//   own tables, so they never end up in a backup file (backups copy `settings`).
 //
 // Raw SMS stays device-only: raw_sms is not synced (PLAN-v2.md).
 
@@ -128,6 +128,11 @@ function statements(): string[] {
       applying INTEGER NOT NULL DEFAULT 0
     )`,
     `INSERT INTO sync_meta (id, applying) VALUES (1, 0)`,
+    // Sync cursors and which cloud account this device's data belongs to.
+    `CREATE TABLE sync_state (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    )`,
     `CREATE TABLE cloud_session (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       user_id TEXT NOT NULL,

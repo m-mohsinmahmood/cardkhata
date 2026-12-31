@@ -483,6 +483,34 @@ create policy subscriptions_select_own on public.subscriptions for select to aut
   using (user_id = (select auth.uid()));
 
 -- ---------------------------------------------------------------------------
+-- Soft delete in one call
+-- ---------------------------------------------------------------------------
+
+-- Marks rows deleted, each at the time it was deleted on the device (so an
+-- offline delete doesn't beat a newer edit from another device; sync_guard
+-- drops it). Runs with the caller's rights: row-level security applies.
+create or replace function public.soft_delete(p_table text, p_ids uuid[], p_deleted_at bigint[]) returns void
+  language plpgsql
+  security invoker
+  set search_path = ''
+  as $$
+begin
+  if p_table not in ('card_accounts', 'cards', 'transactions', 'merchant_rules', 'gaps', 'settlements',
+                     'statements', 'statement_lines', 'bills', 'reminders', 'devices') then
+    raise exception 'soft_delete: % is not a synced table', p_table;
+  end if;
+  execute format(
+    'update public.%I as t set deleted_at = d.at, updated_at = d.at
+       from unnest($1, $2) as d(id, at) where t.id = d.id',
+    p_table
+  ) using p_ids, p_deleted_at;
+end
+$$;
+
+revoke execute on function public.soft_delete(text, uuid[], bigint[]) from public, anon;
+grant execute on function public.soft_delete(text, uuid[], bigint[]) to authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Seed data
 -- ---------------------------------------------------------------------------
 
