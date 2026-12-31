@@ -12,9 +12,10 @@
 
     <section class="flex flex-col items-center gap-6 px-6 pt-6 text-center">
       <div aria-hidden="true" class="flex h-44 w-44 items-center justify-center rounded-full bg-[rgba(37,99,235,0.05)]">
-        <div class="flex h-[136px] w-[136px] items-center justify-center rounded-full bg-accent-soft">
+        <div class="relative flex h-[136px] w-[136px] items-center justify-center rounded-full bg-accent-soft">
+          <span class="lh-ripple"></span>
           <div class="flex h-24 w-24 items-center justify-center rounded-full bg-accent text-white shadow-fab">
-            <app-icon name="check" [size]="44" [stroke]="2.5" />
+            <app-liquid-heart [size]="52" />
           </div>
         </div>
       </div>

@@ -9,13 +9,14 @@ import { AppStore } from '../services/app-store.service';
 import { StatementService } from '../services/statement.service';
 import { SyncService } from '../services/sync.service';
 import { IconComponent } from '../ui/icon.component';
+import { LiquidHeartComponent } from '../ui/liquid-heart.component';
 import { DayPipe, PaisaPipe } from '../ui/pipes';
 
-/** "All set" moment when a card's Pending count reaches zero (mockup 06). */
+/** "All set" moment when a card's Pending count reaches zero (mockup 06, with a liquid heart). */
 @Component({
   selector: 'app-cycle-complete',
   standalone: true,
-  imports: [IonContent, IconComponent, PaisaPipe, DayPipe],
+  imports: [IonContent, IconComponent, LiquidHeartComponent, PaisaPipe, DayPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'cycle-complete.page.html',
 })
