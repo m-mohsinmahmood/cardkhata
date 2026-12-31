@@ -1,4 +1,5 @@
 import type { SqlDb } from './db';
+import { MIGRATION_V3 } from './migration-v3';
 
 // Numbered, additive migrations. The applied version lives in PRAGMA user_version
 // (PLAN.md "Offline data model"). Never edit a shipped migration — add a new one.
@@ -109,6 +110,8 @@ export const MIGRATIONS: Migration[] = [
       )`,
     ],
   },
+  // v2 phase 1 (PLAN-v2.md): banks, card accounts and the cloud-sync outbox.
+  MIGRATION_V3,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

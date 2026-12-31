@@ -10,7 +10,16 @@ import { formatPaisa } from './money';
 export const BACKUP_FORMAT = 'cardkhata-backup';
 
 /** Parents before children, so foreign keys hold while restoring. */
-const TABLES = ['cards', 'raw_sms', 'merchant_aliases', 'settings', 'transactions', 'gaps', 'settlements'] as const;
+const TABLES = [
+  'card_accounts',
+  'cards',
+  'raw_sms',
+  'merchant_aliases',
+  'settings',
+  'transactions',
+  'gaps',
+  'settlements',
+] as const;
 type Table = (typeof TABLES)[number];
 
 export interface Backup {

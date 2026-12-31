@@ -30,6 +30,25 @@ export interface Card {
   colour: CardColour;
   trackSplitwise: boolean;
   createdAt: number;
+  /** The card account (bank, type, shared limit) this card belongs to (v2). */
+  cardAccountId: number | null;
+}
+
+export type CardType = 'credit' | 'debit';
+
+export interface Bank {
+  id: string;
+  name: string;
+  shortName: string;
+}
+
+/** One limit and one bill, shared by a primary card and its supplementaries (v2). */
+export interface CardAccount {
+  id: number;
+  bankId: string;
+  type: CardType;
+  nickname: string | null;
+  statementDay: number | null;
 }
 
 export interface Txn {

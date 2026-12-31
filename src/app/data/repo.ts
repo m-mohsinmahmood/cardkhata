@@ -1,6 +1,9 @@
 import type {
+  Bank,
   Card,
+  CardAccount,
   CardColour,
+  CardType,
   Category,
   Gap,
   GapResolution,
@@ -37,6 +40,17 @@ export function mapCard(r: Row): Card {
     colour: (CARD_COLOURS as readonly string[]).includes(str(r['colour'])) ? (str(r['colour']) as CardColour) : 'teal',
     trackSplitwise: num(r['track_splitwise']) === 1,
     createdAt: num(r['created_at']),
+    cardAccountId: numOrNull(r['card_account_id'] ?? null),
+  };
+}
+
+export function mapCardAccount(r: Row): CardAccount {
+  return {
+    id: num(r['id']),
+    bankId: str(r['bank_id']),
+    type: str(r['type']) === 'debit' ? 'debit' : 'credit',
+    nickname: strOrNull(r['nickname']),
+    statementDay: numOrNull(r['statement_day']),
   };
 }
 
@@ -120,6 +134,8 @@ export interface NewCard {
   last4: string;
   colour: CardColour;
   trackSplitwise: boolean;
+  /** v2: the card account to file the card under. Omitted: the first account (v1 behaviour). */
+  cardAccountId?: number;
 }
 
 export interface NewTxn {
@@ -216,10 +232,23 @@ export class Repo {
     if (await this.getCardByLast4(card.last4)) {
       throw new Error(`A card ending ${card.last4} already exists`);
     }
-    const res = await this.db.run(
-      'INSERT INTO cards (holder_name, last4, colour, track_splitwise, created_at) VALUES (?, ?, ?, ?, ?)',
-      [card.holderName.trim(), card.last4, card.colour, card.trackSplitwise ? 1 : 0, this.now()],
-    );
+    const values: SqlValue[] = [
+      card.holderName.trim(),
+      card.last4,
+      card.colour,
+      card.trackSplitwise ? 1 : 0,
+      this.now(),
+    ];
+    const res =
+      card.cardAccountId === undefined
+        ? await this.db.run(
+            'INSERT INTO cards (holder_name, last4, colour, track_splitwise, created_at) VALUES (?, ?, ?, ?, ?)',
+            values,
+          )
+        : await this.db.run(
+            'INSERT INTO cards (holder_name, last4, colour, track_splitwise, created_at, card_account_id) VALUES (?, ?, ?, ?, ?, ?)',
+            [...values, card.cardAccountId],
+          );
     return res.lastId;
   }
 
@@ -239,8 +268,38 @@ export class Repo {
         card.trackSplitwise ? 1 : 0,
         id,
       ]);
+      if (card.cardAccountId !== undefined) {
+        await this.db.run('UPDATE cards SET card_account_id = ? WHERE id = ?', [card.cardAccountId, id]);
+      }
       await this.db.run('UPDATE transactions SET last4 = ? WHERE card_id = ?', [card.last4, id]);
     });
+  }
+
+  // ---------- banks and card accounts (v2) ----------
+
+  async listBanks(): Promise<Bank[]> {
+    const rows = await this.db.query<Row>('SELECT id, name, short_name FROM banks ORDER BY rowid');
+    return rows.map((r) => ({ id: str(r['id']), name: str(r['name']), shortName: str(r['short_name']) }));
+  }
+
+  async listCardAccounts(): Promise<CardAccount[]> {
+    return (await this.db.query<Row>('SELECT * FROM card_accounts ORDER BY id')).map(mapCardAccount);
+  }
+
+  async createCardAccount(bankId: string, type: CardType): Promise<number> {
+    const statementDay = Number((await this.getSetting('statement_day')) ?? 22);
+    const res = await this.db.run(
+      'INSERT INTO card_accounts (bank_id, type, statement_day, splitwise_tracking, created_at) VALUES (?, ?, ?, 1, ?)',
+      [bankId, type, type === 'credit' && statementDay >= 1 && statementDay <= 31 ? statementDay : null, this.now()],
+    );
+    return res.lastId;
+  }
+
+  /** Removes card accounts that no longer hold any card. */
+  async pruneEmptyCardAccounts(): Promise<void> {
+    await this.db.run(
+      'DELETE FROM card_accounts WHERE id NOT IN (SELECT card_account_id FROM cards WHERE card_account_id IS NOT NULL)',
+    );
   }
 
   async countTxnsForCard(cardId: number): Promise<number> {
