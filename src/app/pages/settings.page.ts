@@ -15,6 +15,7 @@ import { BackupService } from '../services/backup.service';
 import { CloudService } from '../services/cloud.service';
 import { LockService } from '../services/lock.service';
 import { SyncService } from '../services/sync.service';
+import { HoldConfirmComponent } from '../ui/hold-confirm.component';
 import { IconComponent } from '../ui/icon.component';
 import { TabBarComponent } from '../ui/tab-bar.component';
 
@@ -37,7 +38,7 @@ const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satur
 @Component({
   selector: 'app-settings',
   standalone: true,
-  imports: [IonContent, IconComponent, TabBarComponent],
+  imports: [IonContent, IconComponent, TabBarComponent, HoldConfirmComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'settings.page.html',
 })
@@ -202,20 +203,14 @@ export class SettingsPage implements OnInit, OnDestroy {
   }
 
   /** Delete every transaction and start recording from today (cards and settings stay). */
+  /** "Clear all transactions" was held down: clear, keeping a backup first. */
   async clearAll(): Promise<void> {
-    const today = startOfLocalDay(localIso(new Date()))!;
-    const alert = await this.alerts.create({
-      header: 'Clear all transactions?',
-      message:
-        `Every transaction, gap, settlement and stored bank SMS will be deleted. Your cards, merchant names and ` +
-        `settings stay. From now on only charges received from ${this.recordFromLabel(today)} are recorded.` +
-        (this.native ? ' A backup is saved first.' : ''),
-      buttons: [
-        { text: 'Cancel', role: 'cancel' },
-        { text: 'Clear all', role: 'destructive', handler: () => void this.doClearAll(today) },
-      ],
-    });
-    await alert.present();
+    await this.doClearAll(startOfLocalDay(localIso(new Date()))!);
+  }
+
+  /** A short tap on "Clear all transactions". */
+  async clearHint(): Promise<void> {
+    await this.sync.toast('Press and hold to clear all transactions');
   }
 
   private async doClearAll(fromMs: number): Promise<void> {

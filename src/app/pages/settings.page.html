@@ -43,14 +43,22 @@
         <span class="row-label"><app-icon name="calendar" [size]="18" />Record charges from</span>
         <span class="text-sm font-bold">{{ recordFromLabel(recordFrom()) }}</span>
       </button>
-      <button class="row divider" [disabled]="busy()" (click)="clearAll()">
+      <button
+        appHoldConfirm
+        class="row divider"
+        aria-describedby="clear-hint"
+        [disabled]="busy()"
+        (confirmed)="clearAll()"
+        (hint)="clearHint()"
+      >
         <span class="row-label text-alert-strong"><app-icon name="trash" [size]="18" />Clear all transactions</span>
-        <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+        <span class="text-xs font-bold text-muted">Hold</span>
       </button>
     </section>
-    <p class="px-4 pt-2 text-xs font-medium text-muted">
-      Rescans only read SMS from the "Record charges from" day on. Clearing keeps your cards, merchant names and
-      settings.
+    <p id="clear-hint" class="px-4 pt-2 text-xs font-medium text-muted">
+      Rescans only read SMS from the "Record charges from" day on. To clear, press and hold: every transaction, gap,
+      settlement and stored bank SMS is deleted{{ native ? ' after a backup is saved' : '' }}. Your cards, merchant
+      names and settings stay, and only charges from today on are recorded.
     </p>
 
     <h2 class="section-label">Permissions health check</h2>
