@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewChild,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { ActionSheetController, AlertController, IonContent, NavController } from '@ionic/angular/standalone';
+import { AlertController, IonContent, NavController } from '@ionic/angular/standalone';
 
 import { CATEGORY_NAMES } from '../core/models';
 import { todayIso } from '../core/dates';
@@ -13,6 +22,10 @@ import { StatementService } from '../services/statement.service';
 import { SyncService } from '../services/sync.service';
 import { cardColourVar } from '../ui/bits';
 import { IconComponent } from '../ui/icon.component';
+import { MagneticDirective } from '../ui/magnetic.directive';
+import { MenuService } from '../ui/menu.service';
+import { SegmentedComponent } from '../ui/segmented.component';
+import type { SegmentOption } from '../ui/segmented.component';
 import { CyclePipe, DayPipe, PaisaPipe } from '../ui/pipes';
 import { TxnRowComponent } from '../ui/txn-row.component';
 
@@ -47,7 +60,16 @@ export function rowSubtitle(t: Txn, formatOwed: (p: number) => string): string {
 @Component({
   selector: 'app-card-detail',
   standalone: true,
-  imports: [IonContent, IconComponent, TxnRowComponent, PaisaPipe, DayPipe, CyclePipe],
+  imports: [
+    IonContent,
+    IconComponent,
+    TxnRowComponent,
+    SegmentedComponent,
+    MagneticDirective,
+    PaisaPipe,
+    DayPipe,
+    CyclePipe,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: 'card-detail.page.html',
 })
@@ -55,11 +77,14 @@ export class CardDetailPage {
   readonly store = inject(AppStore);
   private readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
-  private readonly sheets = inject(ActionSheetController);
+  private readonly menus = inject(MenuService);
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
   private readonly cardId = Number(inject(ActivatedRoute).snapshot.paramMap.get('id'));
 
   readonly card = signal<Card | null>(null);
   readonly txns = signal<Txn[]>([]);
+  /** False until the first load: the skeleton shows meanwhile. */
+  readonly loaded = signal(false);
   readonly filter = signal<Filter>('all');
   readonly query = signal('');
   readonly searching = signal(false);
@@ -92,6 +117,12 @@ export class CardDetailPage {
     );
   });
   readonly groups = computed(() => groupByDate(this.visible()));
+  readonly filters = computed<SegmentOption[]>(() =>
+    (['all', 'pending', 'added'] as const).map((f) => ({
+      value: f,
+      label: `${f === 'all' ? 'All' : f === 'pending' ? 'Pending' : 'Added'} ${this.count(f)}`,
+    })),
+  );
   readonly heroBg = computed(() => {
     const c = this.card();
     return c ? cardColourVar(c.colour) : 'var(--ck-card-graphite)';
@@ -117,6 +148,7 @@ export class CardDetailPage {
     this.card.set(card);
     this.txns.set(txns);
     this.settlement.set(await repo.getSettlement(this.cardId, cycle.end));
+    this.loaded.set(true);
   }
 
   count(status: SplitwiseStatus | 'all'): number {
@@ -135,20 +167,17 @@ export class CardDetailPage {
     void this.nav.navigateForward(`/txn/${t.id}`);
   }
 
-  async options(): Promise<void> {
-    const sheet = await this.sheets.create({
-      header: this.card()?.holderName,
-      buttons: [
-        { text: 'Search merchants', handler: () => this.searching.set(true) },
+  async options(trigger: HTMLElement): Promise<void> {
+    await this.menus.open(trigger, {
+      label: `${this.card()?.holderName ?? 'Card'} options`,
+      items: [
         this.settlement()
           ? { text: 'Unsettle this cycle', handler: () => void this.unsettle() }
           : { text: 'Settle this cycle', handler: () => void this.settle() },
         { text: 'Share cycle statement', handler: () => void this.share() },
         { text: 'Edit card', handler: () => void this.nav.navigateForward(`/card-edit/${this.cardId}`) },
-        { text: 'Cancel', role: 'cancel' },
       ],
     });
-    await sheet.present();
   }
 
   async setStatus(ids: number[], status: SplitwiseStatus): Promise<void> {
@@ -242,8 +271,15 @@ export class CardDetailPage {
     void this.nav.navigateForward('/txn-edit/new', { queryParams: { cardId: this.cardId } });
   }
 
+  openSearch(): void {
+    this.searching.set(true);
+    // The field is inert until this change renders; focus it right after.
+    setTimeout(() => this.searchInput?.nativeElement.focus(), 0);
+  }
+
   closeSearch(): void {
     this.searching.set(false);
     this.query.set('');
+    this.searchInput?.nativeElement.blur();
   }
 }
