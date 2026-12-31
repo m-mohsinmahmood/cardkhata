@@ -218,3 +218,39 @@ Legend: `[x]` done and verified · `[ ]` not done · `[~]` done with a caveat (s
 
 37. **"Clear all" sets the cut-off to the start of today** (phone's time zone), so whatever arrives today is still recorded. Change it in Settings → Data → Record charges from. If the backup before clearing fails, nothing is deleted.
 38. **The back button minimises from Home** (like most Android apps) instead of closing the app, so reopening is instant and the lock still applies after 60 s.
+
+## v2 Phase 1 — Accounts and sync (branch `v2`, 31 Dec 2026)
+
+PLAN-v2.md gate: *two test users can't see each other's data (automated test); v1 data migrates intact; offline edits sync after reconnect.*
+
+- [x] **Supabase schema with row-level security** — `supabase/migrations/20261231000000_v2_core.sql`: users, banks, parser templates, categories, card accounts, cards, transactions, merchant rules, gaps, settlements, statements, bills, reminders, devices, subscriptions. Every user table has RLS; `anon` has no access; nobody can hard-delete, change their plan, or hang a row off another user's card.
+- [x] **GATE: isolation test** — `npm run test:db` runs the migration in PGlite (Postgres in WASM) and checks, as two users, that neither can read, write, move or attach to the other's rows (16 tests).
+- [x] **Local schema v3** — banks, card accounts (each card belongs to one), a `uuid` per synced row, and an outbox filled by triggers, so every v1 screen queues its changes with no code change.
+- [x] **GATE: v1 data migrates intact** — v1 columns and values are unchanged; your BOP cards become one BOP credit account on statement day 22 (your setting); v1 backups still restore.
+- [x] **Sync engine** — push the outbox, then pull changes since the last cursor; last write wins by edit time; the same SMS on two phones is stored once; a delete is a soft delete on the server.
+- [x] **GATE: offline edits sync after reconnect** — unit tests with an in-memory server: edits made offline stay queued and upload after reconnect; a second phone gets an identical copy.
+- [x] **Sign-in with an emailed 6-digit code** (Settings → Account & sync). Signing out keeps everything on the phone. Sync runs a few seconds after an edit, on resume and on reconnect.
+- [x] **Add card: bank + credit/debit**, and "Shares a limit with …" for cards of the same bank and type.
+- Tests: 113 unit (28 new), 16 database (new), 3 new e2e (bank/type, offline-only, sign-in + first upload against a faked Supabase) all pass. Lint, typecheck, `ionic build`, `cap sync` and `assembleDebug` pass.
+- **The v1 e2e specs fail on today's date, not on v2 code.** Their October fixtures fall outside the current cycle (23 Dec – 22 Jan), so 1/11 passed before v2 too. With the clock pinned to 8 Nov 2026 they pass 10/11 on `v2`; the one left ("Clear all") compares against the real date, an artefact of the pinning. Fix: pin the clock in the specs themselves.
+
+### Needs you (cannot be done from this Mac)
+
+1. **Create the Supabase project** (Mumbai, `ap-south-1`), apply the migration, set the email template to show `{{ .Token }}` — steps in `supabase/README.md`.
+2. Put the project URL and **anon** key in `src/assets/cloud-config.json` (copy `cloud-config.example.json`; the file is gitignored). Never the service_role key.
+3. Phone checklist:
+   - [ ] Install over v1.1: cards, charges, gaps, settlements and aliases all still there.
+   - [ ] Settings → Account & sync → sign in with the emailed code; "Up to date" appears.
+   - [ ] Airplane mode, mark two charges Added, turn it off: "Waiting to sync" drops to 0.
+   - [ ] Second phone (or reinstall) with the same email: identical cards and charges.
+
+### Decisions (v2)
+
+39. **`v2` branches from v1.1, not v1.0**, so it keeps the back-button and Clear-all fixes. Tags `v1.0` and `v1.1` mark the v1 releases; branch `v1` stays on v1.1 for hotfixes.
+40. **No supabase-js.** Its current version needs Node 22 (this Mac has 20). A ~230-line fetch client talks to Supabase auth and REST; it is unit-tested with a fake server, but **not yet against a real project**.
+41. **Package ID unchanged** (`com.mohsin.cardkhata`) until you decide; changing it later means a new Play Store listing.
+42. **Local ids stay integers**; a separate `uuid` column is the server identity. Raw SMS text never leaves the phone.
+43. **A phone stays tied to the first account that signs in.** Signing in with a different email is refused (to merge two people's data you'd export a backup first).
+44. **Categories:** v1's five map to the server's system categories (pharmacy → Health, fee → Bank fees). A v2-only category pulled from the server shows as Other on the phone until phase 2.
+45. **Local SQLite encryption is deferred** (planned before Play Store launch); the session token lives in its own table and is not part of backups.
+46. **Capacitor stays at 7** (8 needs Node 22).
