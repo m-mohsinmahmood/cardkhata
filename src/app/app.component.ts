@@ -9,6 +9,7 @@ import { CardKhata } from './native/cardkhata-plugin';
 import { IconComponent } from './ui/icon.component';
 import { AppStore, SETTING } from './services/app-store.service';
 import { BackupService } from './services/backup.service';
+import { CloudService } from './services/cloud.service';
 import { LockService } from './services/lock.service';
 import { SyncService } from './services/sync.service';
 
@@ -32,6 +33,7 @@ export class AppComponent implements OnInit {
   private readonly sync = inject(SyncService);
   private readonly nav = inject(NavController);
   private readonly backup = inject(BackupService);
+  private readonly cloud = inject(CloudService);
   readonly lock = inject(LockService);
   private readonly platform = inject(Platform);
   private readonly router = inject(Router);
@@ -74,6 +76,8 @@ export class AppComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    // v2: account sync (does nothing until signed in, or without a cloud config).
+    void this.cloud.init();
     if (!Capacitor.isNativePlatform()) {
       void this.sync.syncNow('start');
       return;
@@ -83,7 +87,10 @@ export class AppComponent implements OnInit {
     this.handleBackButton();
 
     // Safety net 2: catch up on every return to the foreground.
-    void App.addListener('resume', () => void this.sync.syncNow('resume'));
+    void App.addListener('resume', () => {
+      void this.sync.syncNow('resume');
+      this.cloud.syncSoon(0);
+    });
     // Live capture while the app is open: the receiver queued it, drain now.
     void CardKhata.addListener('smsCaptured', () => void this.sync.syncNow('live'));
     // Notification taps.

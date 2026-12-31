@@ -25,6 +25,7 @@ export const routes: Routes = [
   { path: 'pending', loadComponent: () => import('./pages/pending.page').then((m) => m.PendingPage) },
   { path: 'review', loadComponent: () => import('./pages/review.page').then((m) => m.ReviewPage) },
   { path: 'settings', loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
+  { path: 'account', loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
   { path: 'card/:id', loadComponent: () => import('./pages/card-detail.page').then((m) => m.CardDetailPage) },
   { path: 'card-edit/:id', loadComponent: () => import('./pages/card-edit.page').then((m) => m.CardEditPage) },
   { path: 'txn/:id', loadComponent: () => import('./pages/txn-detail.page').then((m) => m.TxnDetailPage) },

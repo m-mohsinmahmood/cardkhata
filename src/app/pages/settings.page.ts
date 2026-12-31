@@ -12,6 +12,7 @@ import { CardKhata } from '../native/cardkhata-plugin';
 import type { NativeStatus } from '../native/cardkhata-plugin';
 import { AppStore, SETTING } from '../services/app-store.service';
 import { BackupService } from '../services/backup.service';
+import { CloudService } from '../services/cloud.service';
 import { LockService } from '../services/lock.service';
 import { SyncService } from '../services/sync.service';
 import { IconComponent } from '../ui/icon.component';
@@ -44,6 +45,7 @@ export class SettingsPage implements OnInit, OnDestroy {
   readonly store = inject(AppStore);
   readonly sync = inject(SyncService);
   readonly lock = inject(LockService);
+  readonly cloud = inject(CloudService);
   private readonly backup = inject(BackupService);
   private readonly alerts = inject(AlertController);
   private readonly sheets = inject(ActionSheetController);
@@ -70,6 +72,10 @@ export class SettingsPage implements OnInit, OnDestroy {
     if (this.native) {
       this.resumeHandle = await App.addListener('resume', () => void this.load());
     }
+  }
+
+  openAccount(): void {
+    void this.nav.navigateForward('/account');
   }
 
   ngOnDestroy(): void {

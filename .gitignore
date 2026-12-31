@@ -95,3 +95,6 @@ Thumbs.db
 /supabase/.temp
 .env
 .env.*
+
+# v2: this build's Supabase project (see supabase/README.md); copy cloud-config.example.json
+/src/assets/cloud-config.json

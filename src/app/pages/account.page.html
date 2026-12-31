@@ -1,0 +1,130 @@
+<ion-content [fullscreen]="true">
+  <div class="pt-safe pb-32">
+    <header class="flex items-center justify-between px-2 pt-2">
+      <button
+        aria-label="Back"
+        class="flex h-11 w-11 items-center justify-center rounded-full text-ink"
+        (click)="back()"
+      >
+        <app-icon name="back" [size]="22" />
+      </button>
+      <h1 class="text-md font-bold">Account</h1>
+      <span class="w-11"></span>
+    </header>
+
+    @if (!cloud.available()) {
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-2 p-6">
+      <span class="text-md font-bold">Cloud sync isn't set up</span>
+      <span class="text-sm font-medium text-muted"
+        >CardKhata works fully offline on this phone. Syncing between phones and the web needs a CardKhata cloud
+        project, which this build doesn't have yet.</span
+      >
+    </section>
+    } @else if (!cloud.signedIn()) {
+    <section class="surface-card mx-4 mt-4 flex flex-col gap-2 p-6">
+      <span class="text-md font-bold">Back up and sync</span>
+      <span class="text-sm font-medium text-muted"
+        >Sign in to keep your cards and charges safe in your account and in step across your phones. Bank SMS text stays
+        on this phone; only the charges read from it are synced.</span
+      >
+    </section>
+
+    <form class="flex flex-col gap-4 px-4 pt-6" (submit)="$event.preventDefault(); codeSent() ? verify() : sendCode()">
+      @if (!codeSent()) {
+      <div class="flex flex-col gap-2">
+        <label for="email" class="field-label">Email</label>
+        <input
+          id="email"
+          class="field-input"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [value]="email()"
+          (input)="email.set($any($event.target).value); formError.set(null)"
+        />
+        <span class="text-xs font-medium text-muted">We email you a 6-digit code. No password.</span>
+      </div>
+      } @else {
+      <div class="flex flex-col gap-2">
+        <label for="code" class="field-label">Code</label>
+        <input
+          id="code"
+          class="field-input amount text-md tracking-[0.3em]"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          placeholder="000000"
+          [value]="code()"
+          (input)="onCode($event)"
+        />
+        <span class="text-xs font-medium text-muted">Sent to {{ email() }}.</span>
+        <button type="button" class="self-start text-sm font-bold text-accent-text" (click)="changeEmail()">
+          Use a different email
+        </button>
+      </div>
+      } @if (formError() || cloud.error(); as message) {
+      <span class="text-xs font-bold text-alert-strong" role="alert">{{ message }}</span>
+      }
+    </form>
+    } @else {
+    <h2 class="section-label">Signed in</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <div class="row">
+        <span class="row-label"><app-icon name="shield" [size]="18" />Account</span>
+        <span class="max-w-[60%] truncate text-sm font-bold">{{ cloud.email() }}</span>
+      </div>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="refresh" [size]="18" />Sync</span>
+        <span class="chip" [class]="status().chip">{{ status().label }}</span>
+      </div>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="clock" [size]="18" />Last synced</span>
+        <span class="text-sm font-bold">{{ lastSync() }}</span>
+      </div>
+      <div class="row divider">
+        <span class="row-label"><app-icon name="upload" [size]="18" />Waiting to sync</span>
+        <span class="amount text-sm">{{ cloud.pending() }}</span>
+      </div>
+    </section>
+    @if (cloud.error(); as message) {
+    <p class="px-4 pt-2 text-xs font-bold text-alert-strong" role="alert">{{ message }}</p>
+    } @else if (cloud.offline()) {
+    <p class="px-4 pt-2 text-xs font-medium text-muted">
+      Changes are kept on this phone and sync when you're back online.
+    </p>
+    }
+
+    <section class="surface-card mx-4 mt-4 overflow-hidden">
+      <button class="row" [disabled]="cloud.syncing()" (click)="cloud.syncNow()">
+        <span class="row-label"><app-icon name="refresh" [size]="18" />Sync now</span>
+        <span class="text-sm font-bold text-accent-text">{{ cloud.syncing() ? 'Syncing…' : 'Run' }}</span>
+      </button>
+      <button class="row divider" (click)="signOut()">
+        <span class="row-label text-alert-strong"><app-icon name="lock" [size]="18" />Sign out</span>
+        <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+      </button>
+    </section>
+    }
+  </div>
+
+  @if (cloud.available() && !cloud.signedIn()) {
+  <div
+    slot="fixed"
+    class="bottom-bar bottom-0 left-0 right-0 w-full"
+    style="position: fixed"
+    [style.padding-bottom]="'calc(24px + env(safe-area-inset-bottom))'"
+  >
+    @if (!codeSent()) {
+    <button class="btn-primary" [disabled]="!emailValid() || busy()" (click)="sendCode()">
+      {{ busy() ? 'Sending…' : 'Send code' }}
+    </button>
+    } @else {
+    <button class="btn-primary" [disabled]="!codeValid() || busy()" (click)="verify()">
+      {{ busy() ? 'Signing in…' : 'Sign in' }}
+    </button>
+    }
+  </div>
+  }
+</ion-content>

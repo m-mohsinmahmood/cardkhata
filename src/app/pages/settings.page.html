@@ -4,6 +4,19 @@
       <h1 class="text-xl font-bold tracking-[-0.02em]">Settings</h1>
     </header>
 
+    <h2 class="section-label">Account</h2>
+    <section class="surface-card mx-4 overflow-hidden">
+      <button class="row" (click)="openAccount()">
+        <span class="row-label"><app-icon name="shield" [size]="18" />Account &amp; sync</span>
+        <span class="flex min-w-0 items-center gap-1 text-sm font-bold">
+          <span class="max-w-[160px] truncate"
+            >{{ !cloud.available() ? 'Off' : cloud.signedIn() ? cloud.email() : 'Sign in' }}</span
+          >
+          <span class="text-muted"><app-icon name="chevron-right" [size]="18" /></span>
+        </span>
+      </button>
+    </section>
+
     <h2 class="section-label">Billing</h2>
     <section class="surface-card mx-4 overflow-hidden">
       <button class="row" (click)="editStatementDay()">
