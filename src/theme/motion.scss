@@ -1,0 +1,475 @@
+// CardKhata motion. Every animation here also has a reduced-motion fallback at
+// the bottom: with "Remove animations" on, things change state instantly.
+
+@keyframes ck-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ck-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+// ---------- Skeleton handoff ----------
+
+@keyframes ck-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes ck-handoff {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    filter: blur(3px);
+  }
+}
+
+.skeleton-group {
+  // A fast load never flashes placeholders: they only appear after 120 ms.
+  animation: ck-fade-in var(--ck-dur) var(--ck-ease-out) 120ms both;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ck-skeleton);
+}
+
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, var(--ck-skeleton-shine), transparent);
+  animation: ck-shimmer 1.4s ease-in-out infinite;
+}
+
+.handoff-in {
+  animation: ck-handoff var(--ck-dur-slow) var(--ck-ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+// ---------- Tab pill glide ----------
+
+.glide-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  background: var(--ck-surface);
+  box-shadow: var(--ck-shadow-pill);
+  transition: transform 420ms var(--ck-ease-spring);
+  will-change: transform;
+}
+
+// ---------- Toggle squash ----------
+// The knob is drawn by its left and right insets. The leading edge moves first
+// and the trailing edge follows, so the knob stretches as it travels and
+// squashes (wider, shorter) under the finger.
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ck-track);
+  transition: background-color var(--ck-dur) var(--ck-ease-out);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switch > span {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  right: 24px;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+  transition:
+    left 220ms var(--ck-ease-out),
+    right 220ms var(--ck-ease-out) 70ms,
+    top var(--ck-dur-fast) var(--ck-ease-out),
+    bottom var(--ck-dur-fast) var(--ck-ease-out);
+}
+
+.switch-on {
+  background: var(--ck-accent);
+}
+
+.switch-on > span {
+  left: 24px;
+  right: 4px;
+  transition:
+    right 220ms var(--ck-ease-out),
+    left 220ms var(--ck-ease-out) 70ms,
+    top var(--ck-dur-fast) var(--ck-ease-out),
+    bottom var(--ck-dur-fast) var(--ck-ease-out);
+}
+
+.switch:active > span {
+  top: 5px;
+  bottom: 5px;
+  right: 17px;
+}
+
+.switch-on:active > span {
+  left: 17px;
+  right: 4px;
+}
+
+// ---------- Search expand ----------
+
+.search-expand {
+  position: absolute;
+  top: 8px;
+  right: 52px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width var(--ck-dur-slow) var(--ck-ease-glide),
+    background-color var(--ck-dur) var(--ck-ease-out),
+    border-color var(--ck-dur) var(--ck-ease-out),
+    box-shadow var(--ck-dur) var(--ck-ease-out),
+    opacity var(--ck-dur-fast) linear;
+}
+
+.search-expand > input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0;
+  transition: opacity var(--ck-dur-fast) linear;
+}
+
+.search-expand-open {
+  width: calc(100% - 60px);
+  border-color: var(--ck-border-strong);
+  background: var(--ck-surface);
+  box-shadow: var(--ck-shadow-pill);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.search-expand-open > input {
+  opacity: 1;
+  transition-delay: 140ms;
+}
+
+.search-hide {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--ck-dur-fast) linear,
+    visibility 0s linear var(--ck-dur-fast);
+}
+
+// ---------- Origin-aware menu ----------
+
+.ck-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 30000;
+}
+
+.ck-menu-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--ck-scrim);
+}
+
+.ck-menu {
+  position: fixed;
+  min-width: 208px;
+  max-width: calc(100vw - 16px);
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--ck-border-strong);
+  border-radius: 18px;
+  background: var(--ck-surface);
+  box-shadow: var(--ck-shadow-menu);
+  outline: none;
+}
+
+.ck-menu-title {
+  padding: 8px 12px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ck-text-muted);
+}
+
+.ck-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: left;
+  color: var(--ck-text);
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ck-menu-item:active,
+.ck-menu-item:focus-visible {
+  background: var(--ck-inset);
+}
+
+.ck-menu-item[aria-checked='true'] {
+  font-weight: 700;
+  color: var(--ck-accent-text);
+}
+
+.ck-menu-danger {
+  color: var(--ck-alert-strong);
+}
+
+// ---------- Magnetic button ----------
+
+[appMagnetic] {
+  touch-action: none;
+  will-change: transform;
+}
+
+// ---------- Button to progress ----------
+
+@keyframes ck-shake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+@keyframes ck-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pb {
+  position: relative;
+  margin-left: auto;
+  margin-right: auto;
+  overflow: hidden;
+  transition:
+    width var(--ck-dur-slow) var(--ck-ease-glide),
+    border-radius var(--ck-dur-slow) var(--ck-ease-glide),
+    background-color var(--ck-dur) var(--ck-ease-out);
+}
+
+.pb > .pb-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: opacity var(--ck-dur-fast) linear;
+}
+
+.pb.pb-busy,
+.pb.pb-done {
+  width: 52px;
+  border-radius: 26px;
+}
+
+.pb.pb-busy:disabled,
+.pb.pb-done:disabled {
+  opacity: 1;
+}
+
+.pb-busy > .pb-label,
+.pb-done > .pb-label {
+  opacity: 0;
+}
+
+.pb-spinner {
+  position: absolute;
+  inset: 0;
+  width: 22px;
+  height: 22px;
+  margin: auto;
+  border: 2.5px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ck-spin 0.8s linear infinite;
+  transition: opacity var(--ck-dur-fast) linear;
+}
+
+.pb-busy > .pb-spinner {
+  opacity: 1;
+  transition-delay: 180ms;
+}
+
+.pb-check {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  opacity: 0;
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+}
+
+.pb.pb-done {
+  background: var(--ck-added-swipe);
+}
+
+.pb-done > .pb-check {
+  opacity: 1;
+  animation: ck-draw 360ms var(--ck-ease-out) 160ms forwards;
+}
+
+.pb-error {
+  animation: ck-shake 360ms var(--ck-ease-out);
+}
+
+// ---------- Hold to confirm ----------
+
+.hold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold > .hold-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ck-hold-fill);
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+// ---------- Liquid heart ----------
+
+@keyframes ck-liquid-rise {
+  from {
+    transform: translateY(23px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes ck-wave {
+  to {
+    transform: translateX(-12px);
+  }
+}
+
+@keyframes ck-heart-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.16);
+  }
+  70% {
+    transform: scale(0.96);
+  }
+}
+
+@keyframes ck-ripple {
+  from {
+    opacity: 0.5;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+.lh-liquid {
+  // Even rise, like pouring: fills from 350 ms to 2.15 s, then the heart pops.
+  animation: ck-liquid-rise 1.8s cubic-bezier(0.45, 0, 0.3, 1) 350ms both;
+}
+
+.lh-wave {
+  animation: ck-wave 1.1s linear infinite;
+}
+
+.lh-wave-back {
+  animation-duration: 1.7s;
+  animation-direction: reverse;
+}
+
+.lh-heart {
+  animation: ck-heart-pop 520ms var(--ck-ease-out) 2.1s both;
+}
+
+.lh-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 2px solid var(--ck-accent);
+  opacity: 0;
+  animation: ck-ripple 900ms var(--ck-ease-out) 2.1s both;
+}
+
+// ---------- Reduced motion ----------
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .handoff-in,
+  .skeleton-group,
+  .lh-wave,
+  .lh-heart,
+  .lh-ripple,
+  .pb-error {
+    animation: none;
+  }
+  .lh-liquid {
+    animation: none;
+    transform: translateY(-2px);
+  }
+  .pb-done > .pb-check {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .glide-pill,
+  .switch,
+  .switch > span,
+  .search-expand,
+  .search-expand > input,
+  .search-hide,
+  .pb,
+  .pb > .pb-label,
+  .pb-spinner {
+    transition: none !important;
+  }
+}

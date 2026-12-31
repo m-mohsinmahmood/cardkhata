@@ -8,6 +8,7 @@
 @import '@ionic/angular/css/display.css';
 
 @import './theme/tokens.scss';
+@import './theme/motion.scss';
 
 @tailwind components;
 @tailwind utilities;
@@ -169,15 +170,4 @@ ion-item-sliding ion-item {
 .chip-bad {
   @apply bg-alert-icon-bg text-alert;
 }
-.switch {
-  @apply relative h-8 w-[52px] flex-none rounded-full bg-track transition-colors;
-}
-.switch > span {
-  @apply absolute left-1 top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all;
-}
-.switch-on {
-  @apply bg-accent;
-}
-.switch-on > span {
-  left: 24px;
-}
+/* Switches (.switch / .switch-on) live in theme/motion.scss with their squash animation. */

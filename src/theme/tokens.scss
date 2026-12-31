@@ -77,6 +77,22 @@
   --ck-card-graphite-bar: var(--ck-card-graphite);
   --ck-card-indigo-bar: var(--ck-card-indigo);
   --ck-card-ocean-bar: var(--ck-card-ocean);
+
+  // Motion (PLAN-v2 UI polish). Durations and curves live here, never inline.
+  --ck-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ck-ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ck-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ck-ease-glide: cubic-bezier(0.32, 0.72, 0, 1);
+  --ck-dur-fast: 160ms;
+  --ck-dur: 280ms;
+  --ck-dur-slow: 440ms;
+
+  // Loading skeletons, menus, hold-to-confirm
+  --ck-skeleton: #e8ecf3;
+  --ck-skeleton-shine: rgba(255, 255, 255, 0.75);
+  --ck-scrim: rgba(15, 23, 42, 0.12);
+  --ck-shadow-menu: 0 16px 40px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
+  --ck-hold-fill: rgba(185, 28, 28, 0.12);
 }
 
 @mixin dark-tokens {
@@ -137,6 +153,12 @@
   --ck-card-graphite-bar: #94a3b8;
   --ck-card-indigo-bar: #a5b4fc;
   --ck-card-ocean-bar: #7dd3fc;
+
+  --ck-skeleton: #18233d;
+  --ck-skeleton-shine: rgba(255, 255, 255, 0.06);
+  --ck-scrim: rgba(0, 0, 0, 0.4);
+  --ck-shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.5);
+  --ck-hold-fill: rgba(248, 113, 113, 0.16);
 }
 
 @media (prefers-color-scheme: dark) {
