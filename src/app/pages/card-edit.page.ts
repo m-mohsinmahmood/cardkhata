@@ -4,7 +4,7 @@ import { ActivatedRoute } from '@angular/router';
 import { AlertController, IonContent, NavController, ToastController } from '@ionic/angular/standalone';
 
 import { CARD_COLOUR_NAMES, CARD_COLOURS } from '../core/models';
-import type { CardColour } from '../core/models';
+import type { Bank, Card, CardAccount, CardColour, CardType } from '../core/models';
 import { isValidLast4 } from '../data/repo';
 import { AppStore } from '../services/app-store.service';
 import { SyncService } from '../services/sync.service';
@@ -35,13 +35,35 @@ export class CardEditPage implements OnInit {
   readonly last4 = signal('');
   readonly colour = signal<CardColour>('teal');
   readonly trackSplitwise = signal(true);
+  readonly banks = signal<Bank[]>([]);
+  readonly accounts = signal<CardAccount[]>([]);
+  readonly bankId = signal('bop');
+  readonly cardType = signal<CardType>('credit');
+  /** Join the existing account of this bank and type (a supplementary card, one limit). */
+  readonly shareLimit = signal(true);
+  private originalAccountId: number | null = null;
   readonly error = signal<string | null>(null);
   readonly saving = signal(false);
 
   readonly maskedLast4 = computed(() => this.last4().padEnd(4, '_'));
   readonly valid = computed(() => this.holderName().trim().length > 0 && isValidLast4(this.last4()));
 
+  /** An account this card could join: same bank and type, and not the card's own (alone) account. */
+  readonly sharedAccount = computed(() => {
+    const match = this.accounts().find((a) => a.bankId === this.bankId() && a.type === this.cardType());
+    if (!match) {
+      return null;
+    }
+    const others = this.store.cards().filter((c) => c.cardAccountId === match.id && c.id !== this.editId());
+    return others.length > 0 ? { account: match, cards: others } : null;
+  });
+
+  readonly sharedWith = computed(() => (this.sharedAccount()?.cards ?? []).map((c: Card) => c.holderName).join(', '));
+
   async ngOnInit(): Promise<void> {
+    const [banks, accounts] = await Promise.all([this.store.repo.listBanks(), this.store.repo.listCardAccounts()]);
+    this.banks.set(banks);
+    this.accounts.set(accounts);
     const id = this.route.snapshot.paramMap.get('id');
     const presetLast4 = this.route.snapshot.queryParamMap.get('last4');
     if (id && id !== 'new') {
@@ -52,6 +74,12 @@ export class CardEditPage implements OnInit {
         this.last4.set(card.last4);
         this.colour.set(card.colour);
         this.trackSplitwise.set(card.trackSplitwise);
+        const account = accounts.find((a) => a.id === card.cardAccountId);
+        if (account) {
+          this.originalAccountId = account.id;
+          this.bankId.set(account.bankId);
+          this.cardType.set(account.type);
+        }
       }
     } else {
       if (presetLast4 && isValidLast4(presetLast4)) {
@@ -80,19 +108,21 @@ export class CardEditPage implements OnInit {
       return;
     }
     this.saving.set(true);
-    const card = {
-      holderName: this.holderName(),
-      last4: this.last4(),
-      colour: this.colour(),
-      trackSplitwise: this.trackSplitwise(),
-    };
     try {
+      const card = {
+        holderName: this.holderName(),
+        last4: this.last4(),
+        colour: this.colour(),
+        trackSplitwise: this.trackSplitwise(),
+        cardAccountId: await this.accountForSave(),
+      };
       const id = this.editId();
       if (id) {
         await this.store.repo.updateCard(id, card);
       } else {
         await this.store.repo.insertCard(card);
       }
+      await this.store.repo.pruneEmptyCardAccounts();
       await this.sync.afterCardsChanged();
       this.close();
     } catch (e) {
@@ -100,6 +130,19 @@ export class CardEditPage implements OnInit {
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Keep the card's account, join the shared one, or open a new account for this bank and type. */
+  private async accountForSave(): Promise<number> {
+    const current = this.accounts().find((a) => a.id === this.originalAccountId);
+    const shared = this.sharedAccount();
+    if (shared && this.shareLimit()) {
+      return shared.account.id;
+    }
+    if (current && current.bankId === this.bankId() && current.type === this.cardType() && !shared) {
+      return current.id;
+    }
+    return this.store.repo.createCardAccount(this.bankId(), this.cardType());
   }
 
   async remove(): Promise<void> {
@@ -118,6 +161,7 @@ export class CardEditPage implements OnInit {
           handler: async () => {
             try {
               await this.store.repo.deleteCard(id);
+              await this.store.repo.pruneEmptyCardAccounts();
               await this.store.refresh();
               void this.nav.navigateRoot('/home');
             } catch (e) {

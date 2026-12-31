@@ -64,6 +64,69 @@
         }
       </div>
       <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="field-label pb-2">Bank</legend>
+        <div role="radiogroup" aria-label="Bank" class="flex flex-wrap gap-2">
+          @for (b of banks(); track b.id) {
+          <button
+            type="button"
+            role="radio"
+            class="h-11 rounded-full border border-solid px-4 text-sm"
+            [attr.aria-checked]="bankId() === b.id"
+            [attr.aria-label]="b.name"
+            [class]="
+              bankId() === b.id
+                ? 'border-accent bg-accent-soft font-bold text-accent-strong'
+                : 'border-line-strong bg-surface font-medium text-subtle'
+            "
+            (click)="bankId.set(b.id)"
+          >
+            {{ b.shortName }}
+          </button>
+          }
+        </div>
+      </fieldset>
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+        <legend class="field-label pb-2">Type</legend>
+        <div role="radiogroup" aria-label="Card type" class="grid grid-cols-2 gap-1 rounded-xl bg-segment p-1">
+          @for (t of ['credit', 'debit']; track t) {
+          <button
+            type="button"
+            role="radio"
+            class="h-11 rounded-lg text-sm"
+            [attr.aria-checked]="cardType() === t"
+            [class]="cardType() === t ? 'bg-surface font-bold text-ink shadow-pill' : 'font-medium text-subtle'"
+            (click)="cardType.set($any(t))"
+          >
+            {{ t === 'credit' ? 'Credit' : 'Debit' }}
+          </button>
+          }
+        </div>
+      </fieldset>
+      @if (sharedAccount()) {
+      <div class="flex items-center gap-4 rounded-2xl border border-solid border-line bg-surface p-4">
+        <div class="flex flex-1 flex-col gap-1">
+          <span id="share-label" class="text-sm font-bold">Shares a limit with {{ sharedWith() }}</span>
+          <span class="text-xs font-medium text-muted"
+            >On for a supplementary card: one limit, one bill. Off for a separate card with its own limit.</span
+          >
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-labelledby="share-label"
+          class="relative h-8 w-[52px] flex-none rounded-full transition-colors"
+          [attr.aria-checked]="shareLimit()"
+          [class]="shareLimit() ? 'bg-accent' : 'bg-track'"
+          (click)="shareLimit.set(!shareLimit())"
+        >
+          <span
+            class="absolute top-1 h-6 w-6 rounded-full bg-white shadow-[0_2px_4px_rgba(15,23,42,0.2)] transition-all"
+            [style.left]="shareLimit() ? '24px' : '4px'"
+          ></span>
+        </button>
+      </div>
+      }
+      <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
         <legend class="field-label pb-2">Colour</legend>
         <div role="radiogroup" aria-label="Card colour" class="flex gap-4">
           @for (c of colours; track c) {
