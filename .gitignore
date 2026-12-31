@@ -82,3 +82,16 @@ Thumbs.db
 *.keystore
 *.jks
 /android/keystore.properties
+
+# v2: real SMS and statement samples never leave this machine (see fixtures/README.md).
+# Only redacted copies (*.redacted.*) and the README are committed.
+/fixtures/**
+!/fixtures/**/
+!/fixtures/README.md
+!/fixtures/**/*.redacted.*
+
+# v2: Supabase local state and secrets
+/supabase/.branches
+/supabase/.temp
+.env
+.env.*
