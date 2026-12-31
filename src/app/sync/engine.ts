@@ -41,6 +41,12 @@ interface OutboxEntry {
   queued_at: number;
 }
 
+/** The cloud account this device's data belongs to (set by its first sync), if any. */
+export async function syncOwner(db: SqlDb): Promise<string | null> {
+  const r = await queryOne<Row>(db, 'SELECT value FROM sync_state WHERE key = ?', [OWNER]);
+  return r ? String(r['value']) : null;
+}
+
 export class SyncEngine {
   constructor(
     private readonly db: SqlDb,
@@ -51,11 +57,6 @@ export class SyncEngine {
   async pendingCount(): Promise<number> {
     const r = await queryOne<Row>(this.db, 'SELECT COUNT(*) AS n FROM sync_outbox');
     return Number(r?.['n'] ?? 0);
-  }
-
-  /** The account this device's data belongs to (set by the first sync). */
-  async ownerUserId(): Promise<string | null> {
-    return this.state(OWNER);
   }
 
   async sync(userId: string): Promise<SyncReport> {
@@ -198,8 +199,8 @@ export class SyncEngine {
       const raw = await this.state(cursorKey(spec.local));
       let cursor: PullCursor | null = raw ? (JSON.parse(raw) as PullCursor) : null;
       const rows: RemoteRow[] = [];
-      for (;;) {
-        const page = await this.remote.pull(spec.remote, cursor, PAGE);
+      for (let first = true; ; first = false) {
+        const page = await this.remote.pull(spec.remote, cursor, PAGE, first);
         rows.push(...page.map((p) => p.row));
         if (page.length > 0) {
           cursor = page[page.length - 1].cursor;

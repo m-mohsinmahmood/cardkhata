@@ -32,8 +32,13 @@ export interface SyncTransport {
   upsert(table: RemoteTable, rows: RemoteRow[]): Promise<void>;
   /** Soft-delete rows, each at the time it was deleted on the device. */
   softDelete(table: RemoteTable, deletions: { id: string; deletedAt: number }[]): Promise<void>;
-  /** The user's rows changed after `after` (all rows when null), oldest first. */
-  pull(table: RemoteTable, after: PullCursor | null, limit: number): Promise<PulledRow[]>;
+  /**
+   * The user's rows changed after `after` (all rows when null), oldest first.
+   * `overlap` (first page of a pull) also re-reads the last few seconds before
+   * the cursor, in case a slow transaction committed rows stamped earlier;
+   * applying a row twice is harmless.
+   */
+  pull(table: RemoteTable, after: PullCursor | null, limit: number, overlap?: boolean): Promise<PulledRow[]>;
   /** The user's live row matching every column in `match`, if any. */
   findOne(table: RemoteTable, match: Record<string, string | number>): Promise<RemoteRow | null>;
 }
